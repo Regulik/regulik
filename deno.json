@@ -1,7 +1,11 @@
 {
   "tasks": {
     "dev": "deno serve --allow-net main.ts",
-    "test": "npm test",
+    "test": "env npm test",
+    "test:unit": "env npm run test:unit",
+    "test:component": "env npm run test:component",
+    "test:integration": "env npm run test:integration",
+    "test:resources": "env npm run test:resources",
     "lint": "deno fmt --check && deno lint && deno check ."
   },
   "fmt": {

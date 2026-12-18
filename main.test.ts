@@ -3,16 +3,28 @@ import app from "./main.ts";
 
 describe("app", () => {
   it("returns html on /", async () => {
-    const res = await app.request("/");
+    // Arrange
+    const path = "/";
 
+    // Act
+    const res = await app.request(path);
+    const html = await res.text();
+
+    // Assert
     expect(res.headers.get("content-type")).toContain("text/html");
-    expect(await res.text()).toContain("Welcome to Deno");
+    expect(html).toContain("Welcome to Deno");
   });
 
   it("returns json on /api", async () => {
-    const res = await app.request("/api");
+    // Arrange
+    const path = "/api";
 
-    expect(await res.json()).toEqual({
+    // Act
+    const res = await app.request(path);
+    const body = await res.json();
+
+    // Assert
+    expect(body).toEqual({
       message: "Hello, world!",
       time: expect.any(String),
     });

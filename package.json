@@ -5,24 +5,44 @@
     "node": "26.15.x"
   },
   "scripts": {
-    "test": "vitest run --coverage --exclude \"tests/benchmarks/**\"",
-    "build": "esbuild apps/gateway/src/main.ts apps/gateway/src/internal.ts --bundle --format=esm --outdir=apps/gateway/dist",
+    "lint:architecture": "depcruise --config .dependency-cruiser.json apps/*/src packages/contracts packages/api",
+    "control": "node apps/control/src/main.ts",
+    "test": "npm run test:cli-http && vitest run --coverage --exclude \"tests/gateway/benchmarks/**\"",
+    "build": "esbuild apps/gateway/src/main.ts apps/gateway/src/internal.ts --bundle --format=esm --outdir=apps/gateway/dist --external:zod-to-json-schema --external:zod --external:@valibot/to-json-schema",
     "pretest": "npm run build",
     "gateway": "workerd serve --experimental apps/gateway/config.capnp",
-    "test:resources": "npm run build && vitest run tests/benchmarks",
-    "test:unit": "vitest run tests/unit main.test.ts",
-    "test:component": "vitest run tests/component",
-    "test:integration": "npm run build && vitest run tests/integration"
+    "test:resources": "npm run build && vitest run tests/gateway/benchmarks",
+    "test:unit": "vitest run tests/*/unit/ main.test.ts",
+    "test:component": "npm run test:cli-http && vitest run tests/*/component/",
+    "test:cli-http": "deno test --frozen --allow-net=127.0.0.1 tests/cli/component/http_test.ts",
+    "test:integration": "npm run build && vitest run tests/*/integration/",
+    "api:generate": "openapi-ts -f packages/api/openapi-ts.config.mjs",
+    "api:check": "tmp=$(mktemp -d) && trap 'rm -rf \"$tmp\"' EXIT && API_OUTPUT=\"$tmp\" npm run api:generate && diff -qr packages/api/generated \"$tmp\""
   },
   "devDependencies": {
+    "@hey-api/openapi-ts": "0.99.0",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "^3.2.7",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "dependency-cruiser": "^18.9.1",
     "esbuild": "0.28.2",
+    "swagger-ui-dist": "5.36.0",
+    "tsdown": "0.23.11",
+    "typescript": "^6.0.3",
     "vitest": "^3.2.7",
-    "workerd": "1.20261216.1"
+    "workerd": "1.20261216.1",
+    "yaml": "2.9.1"
   },
   "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "@types/better-sqlite3": "^9.6.0",
+    "@valibot/to-json-schema": "1.8.1",
+    "better-auth": "^1.7.30",
+    "better-sqlite3": "^13.2.0",
+    "drizzle-orm": "^0.45.4",
     "hono": "^5.0.3",
+    "hono-openapi": "1.7.0",
     "valibot": "1.6.0"
   }
 }

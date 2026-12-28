@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Regulik · API reference</title>
+  <link rel="stylesheet" href="/swagger-ui.css">
+  <style>
+    body{margin:0;font:15px system-ui,sans-serif;background:#fafafa}
+    header{background:#132338;color:white}
+    nav{max-width:1420px;margin:auto;display:flex;align-items:center;padding:16px 20px;gap:18px;flex-wrap:wrap}
+    strong{font-size:21px;letter-spacing:-.6px}
+    nav span{color:#b5c5dc;margin-right:auto}
+    nav a{color:#bdece4;text-underline-offset:4px}
+    select{font:inherit;background:#223a53;color:white;padding:7px 12px;border:1px solid #52667d;border-radius:5px}
+    .swagger-ui .info{margin:28px 0}
+  </style>
+</head>
+<body>
+  <header>
+    <nav>
+      <strong>Regulik</strong>
+      <span>Local API · Interactive</span>
+      <select aria-label="API" id="service">
+        <option value="control">Control API</option>
+        <option value="gateway">Gateway Internal API</option>
+      </select>
+      <a id="spec" download>OpenAPI YAML ↓</a>
+    </nav>
+  </header>
+  <main id="swagger-ui"></main>
+  <script src="/swagger-ui-bundle.js"></script>
+  <script>
+    const service = document.getElementById("service");
+    function show() {
+      const url = "/" + service.value + ".openapi.yaml";
+      document.getElementById("spec").href = url;
+      SwaggerUIBundle({
+        url: "/" + service.value + "/openapi", dom_id: "#swagger-ui", validatorUrl: null,
+        supportedSubmitMethods: ["get", "post"],
+        defaultModelsExpandDepth: 0,
+        displayOperationId: true, displayRequestDuration: true,
+        docExpansion: "list", filter: true,
+        requestInterceptor(request) {
+          const target = new URL(request.url, window.location.origin);
+          request.url = window.location.origin + target.pathname + target.search;
+          request.credentials = "same-origin";
+          return request;
+        }
+      });
+    }
+    service.onchange = show;
+    show();
+  </script>
+</body>
+</html>

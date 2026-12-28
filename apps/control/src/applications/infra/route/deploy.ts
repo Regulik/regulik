@@ -1,0 +1,53 @@
+import * as docs from "../../../../../../packages/api/control.ts";
+import type { SessionEnv } from "../../../shared/infra/route/session.ts";
+import type { Hono } from "hono";
+import { errorResponse } from "../../../shared/infra/route/error-response.ts";
+import type { ApplicationService } from "../../service/application-service.ts";
+import {
+  applicationParam,
+  createQuery,
+} from "./middleware/application-name.ts";
+import { authenticate } from "./middleware/authenticate.ts";
+import { validateBundleSize } from "./middleware/bundle.ts";
+import { requireContentType } from "./middleware/content-type.ts";
+
+export function deployRoutes(
+  api: Hono<SessionEnv>,
+  apps: Pick<ApplicationService, "deploy" | "authenticate">,
+): void {
+  api.post(
+    "/v1/deploy",
+    docs.deployWithToken,
+    authenticate(apps),
+    requireContentType("application/javascript"),
+    validateBundleSize,
+    (c) => {
+      return errorResponse({
+        kind: "publication_unavailable",
+        application: c.get("deployApplication"),
+      });
+    },
+  );
+
+  api.post(
+    "/v1/apps/:name/deploy",
+    docs.deployApplication,
+    applicationParam,
+    createQuery,
+    requireContentType("application/javascript"),
+    validateBundleSize,
+    (c) => {
+      const result = apps.deploy(
+        c.req.valid("param").name,
+        c.req.valid("query").create ?? false,
+        c.get("sessionCheck"),
+      );
+      if ("error" in result) return errorResponse(result.error);
+
+      return errorResponse({
+        kind: "publication_unavailable",
+        application: result.application,
+      });
+    },
+  );
+}

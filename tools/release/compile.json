@@ -1,0 +1,7 @@
+{
+  "extends": "../../deno.json",
+  "nodeModulesDir": "none",
+  "imports": {
+    "valibot": "npm:valibot@1.6.0"
+  }
+}

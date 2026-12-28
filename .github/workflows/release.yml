@@ -1,0 +1,174 @@
+name: CLI release
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Validate tag
+        run: '[[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]'
+        shell: bash
+      - name: Require release tag protection
+        env:
+          GH_TOKEN: ${{ secrets.IMMUTABILITY_READ_TOKEN }}
+          RULESET_ID: ${{ vars.RELEASE_TAG_RULESET_ID }}
+        shell: bash
+        run: |
+          [[ "$RULESET_ID" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/rulesets/$RULESET_ID" |
+            jq -e --slurpfile policy tools/release/tag-ruleset.json '
+              .target == "tag" and .enforcement == "active" and
+              .conditions == $policy[0].conditions and
+              ([.rules[].type] | contains(["update", "deletion"])) and
+              (.bypass_actors == null or .bypass_actors == [])'
+      - name: Require immutable releases
+        env:
+          GH_TOKEN: ${{ secrets.IMMUTABILITY_READ_TOKEN }}
+        run: bash tools/release/require-immutable.sh
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .nvmrc
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
+        with:
+          deno-version: v2.9.9
+      - run: npm ci
+      - run: deno task api:check
+      - run: deno task lint
+      - run: deno task test
+      - run: deno task cli:test
+      - run: bash tests/distribution/verify-tag.sh
+      - run: bash tests/distribution/verify-assets.sh
+      - run: bash tests/distribution/verify-transfer.sh
+      - run: bash tests/distribution/verify-notarization.sh
+      - run: shellcheck distribution/install.sh tools/release/*.sh tests/distribution/verify-*.sh
+
+  build:
+    needs: check
+    outputs:
+      SHA256_LINUX_AMD64: ${{ steps.digest.outputs.SHA256_LINUX_AMD64 }}
+      SHA256_LINUX_ARM64: ${{ steps.digest.outputs.SHA256_LINUX_ARM64 }}
+      SHA256_DARWIN_AMD64: ${{ steps.digest.outputs.SHA256_DARWIN_AMD64 }}
+      SHA256_DARWIN_ARM64: ${{ steps.digest.outputs.SHA256_DARWIN_ARM64 }}
+    strategy:
+      matrix:
+        include:
+          - { platform: linux-amd64, runner: ubuntu-24.04 }
+          - { platform: linux-arm64, runner: ubuntu-24.04-arm }
+          - { platform: darwin-amd64, runner: macos-15-intel }
+          - { platform: darwin-arm64, runner: macos-15 }
+    runs-on: ${{ matrix.runner }}
+    env:
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
+        with:
+          deno-version: v2.9.9
+      - run: deno task cli:build --platform "$PLATFORM"
+      - name: Sign macOS executable
+        if: runner.os == 'macOS'
+        env:
+          P12: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          temp=$(mktemp -d)
+          chain="$temp/signing.keychain-db"
+          trap 'security delete-keychain "$chain" || true; rm -rf "$temp"' EXIT
+          printf '%s' "$P12" | base64 -D > "$temp/cert.p12"
+          pass=$(openssl rand -hex 32)
+          security create-keychain -p "$pass" "$chain"
+          security unlock-keychain -p "$pass" "$chain"
+          security import "$temp/cert.p12" -P "$PASSWORD" -k "$chain" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pass" "$chain"
+          security list-keychains -d user -s "$chain"
+          exe="dist/$PLATFORM/ruli"
+          codesign --force --keychain "$chain" --sign "${IDENTITY:?}" --timestamp --options runtime --entitlements distribution/entitlements.plist "$exe"
+          codesign --verify --strict "$exe"
+      - name: Notarize macOS executable
+        if: runner.os == 'macOS'
+        timeout-minutes: 20
+        env:
+          KEY: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          ISSUER: ${{ secrets.APPLE_ISSUER_ID }}
+        run: bash tools/release/notarize.sh
+      - run: deno task cli:verify
+      - run: deno task cli:package --platform "$PLATFORM"
+      - name: Test packaged binary without runtimes in PATH
+        run: |
+          cd "$RUNNER_TEMP"
+          tar -xzf "$GITHUB_WORKSPACE"/dist/release/*.tar.gz
+          test "$(env -i PATH=/nonexistent ./ruli --version)" = "ruli ${GITHUB_REF_NAME#v}"
+          env -i PATH=/nonexistent ./ruli --help
+      - name: Record SHA-256 of the smoke-tested archive
+        id: digest
+        run: |
+          deno run --allow-read --allow-env --allow-run=git tools/release/main.ts platform-checksum --platform "$PLATFORM" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: cli-${{ matrix.platform }}
+          path: |
+            dist/release/*.tar.gz
+            dist/*.sizes
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
+        with:
+          deno-version: v2.9.9
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: cli-*
+          merge-multiple: true
+          path: dist
+      - name: Verify build digests and consolidate checksums
+        env:
+          SHA256_LINUX_AMD64: ${{ needs.build.outputs.SHA256_LINUX_AMD64 }}
+          SHA256_LINUX_ARM64: ${{ needs.build.outputs.SHA256_LINUX_ARM64 }}
+          SHA256_DARWIN_AMD64: ${{ needs.build.outputs.SHA256_DARWIN_AMD64 }}
+          SHA256_DARWIN_ARM64: ${{ needs.build.outputs.SHA256_DARWIN_ARM64 }}
+        run: |
+          deno run --allow-read --allow-env --allow-write=dist --allow-run=git tools/release/main.ts checksums
+          printf 'Platform, executable bytes, archive bytes\n\n' >> "$GITHUB_STEP_SUMMARY"
+          cat dist/*.sizes >> "$GITHUB_STEP_SUMMARY"
+          cd dist/release
+          sha256sum -c checksums.txt
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
+        with:
+          cosign-release: v3.1.7
+      - working-directory: dist/release
+        run: |
+          cosign sign-blob --yes --bundle checksums.txt.sigstore.json checksums.txt
+          cosign verify-blob --bundle checksums.txt.sigstore.json --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@$GITHUB_REF" --certificate-oidc-issuer https://token.actions.githubusercontent.com checksums.txt
+      - name: Publish complete draft once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMMUTABILITY_READ_TOKEN: ${{ secrets.IMMUTABILITY_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          manifest="$RUNNER_TEMP/release-assets.json"
+          deno run --allow-read --allow-env --allow-run=git tools/release/main.ts manifest > "$manifest"
+          bash tools/release/publish.sh "$manifest"

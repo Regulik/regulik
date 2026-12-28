@@ -4,7 +4,13 @@ export default defineConfig({
   test: {
     coverage: {
       provider: "v8",
-      include: ["main.ts", "apps/gateway/src/**/*.ts", "packages/**/*.ts"],
+      include: [
+        "main.ts",
+        "apps/control/src/**/*.ts",
+        "apps/cli/src/*/domain/**/*.ts",
+        "apps/gateway/src/**/*.ts",
+        "packages/**/*.ts",
+      ],
       reporter: ["text", "lcov"],
     },
   },

@@ -1,18 +1,32 @@
-export const httpStatus = {
-  BAD_REQUEST: 400,
-  NOT_FOUND: 404,
-  CONFLICT: 409,
-  UNPROCESSABLE_ENTITY: 422,
-  INTERNAL_SERVER_ERROR: 500,
-  SERVICE_UNAVAILABLE: 503,
-  GATEWAY_TIMEOUT: 504,
-} as const;
+import type {
+  ProbeFailure,
+  PublicationCheckFailure,
+  RouteFailure,
+} from "./gateway.ts";
+import type { ErrorDefinition } from "./http-status.ts";
+
+export { httpStatus } from "./http-status.ts";
+
+export type GatewayErrorKind =
+  | RouteFailure
+  | PublicationCheckFailure
+  | ProbeFailure
+  | "invalid-request"
+  | "invalid-route-input"
+  | "endpoint-not-found"
+  | "payload-too-large"
+  | "internal-error";
 
 export const gatewayErrors = {
   "invalid-request": {
     code: "INVALID_REQUEST",
     message: "The request body must contain valid JSON.",
     statusCode: "BAD_REQUEST",
+  },
+  "payload-too-large": {
+    code: "PAYLOAD_TOO_LARGE",
+    message: "The request body is too large.",
+    statusCode: "PAYLOAD_TOO_LARGE",
   },
   "invalid-route-input": {
     code: "INVALID_ROUTE_INPUT",
@@ -85,14 +99,6 @@ export const gatewayErrors = {
     message: "The /_platform/health endpoint did not respond within 5 seconds.",
     statusCode: "GATEWAY_TIMEOUT",
   },
-} as const satisfies Record<
-  string,
-  {
-    code: string;
-    message: string;
-    statusCode: keyof typeof httpStatus;
-  }
->;
+} as const satisfies Record<GatewayErrorKind, ErrorDefinition>;
 
-export type GatewayErrorKind = keyof typeof gatewayErrors;
 export type GatewayErrorResponse = (typeof gatewayErrors)[GatewayErrorKind];

@@ -1,0 +1,59 @@
+#:schema https://raw.githubusercontent.com/schemathesis/schemathesis/master/src/schemathesis/config/schema.json
+
+request-timeout = 5.0
+generation.max-examples = 20
+generation.database = "none"
+cache.enabled = false
+hooks = "tools/api/schemathesis_hooks.py"
+# Unknown method/path pairs use Regulik's shared endpoint-not-found response.
+phases.coverage.unexpected-methods = []
+
+[dictionaries.applications]
+values = ["schemathesis"]
+
+[[project]]
+title = "Regulik Control API"
+base-url = "${CONTROL_API_URL}"
+headers = { Origin = "https://deploy.example.com" }
+
+[project.auth.openapi.OperatorSession]
+api_key = "${REGULIK_SESSION_COOKIE}"
+
+[project.auth.openapi.DeployToken]
+bearer = "${REGULIK_DEPLOY_TOKEN}"
+
+[project.parameters]
+"path.name" = { dictionary = "applications", probability = 0.5 }
+
+[[project.operations]]
+include-tag = "Deployments"
+checks.not_a_server_error.expected-statuses = ["2xx", "3xx", "4xx", "503"]
+# Every byte sequence is a valid raw JavaScript request at the HTTP boundary.
+checks.negative_data_rejection.enabled = false
+
+[[project.operations]]
+include-name = "POST /api/auth/sign-out"
+# Better Auth sign-out is idempotent, including requests without a session.
+checks.ignored_auth.enabled = false
+checks.negative_data_rejection.enabled = false
+
+[[project.operations]]
+include-name = "POST /api/auth/sign-in/email"
+# Better Auth enforces password length and email rules beyond the OpenAPI schema with 400;
+# bodies above 16 KiB are rejected by the JSON body limit.
+checks.positive_data_acceptance.expected-statuses = ["2xx", "3xx", "400", "401", "403", "404", "409", "413", "422", "429", "5xx"]
+
+[[project.operations]]
+include-name = "PATCH /v1/installation"
+# Origin authority and canonical DNS checks are narrower than JSON Schema string/pattern;
+# bodies above 16 KiB are rejected by the JSON body limit.
+checks.positive_data_acceptance.expected-statuses = ["2xx", "3xx", "400", "401", "403", "404", "409", "413", "422", "429", "5xx"]
+
+[[project]]
+title = "Regulik Gateway Internal API"
+base-url = "${GATEWAY_API_URL}"
+
+[[project.operations]]
+include-tag = "Releases"
+# The supported compatibility-date range is narrower than JSON Schema's date format.
+checks.positive_data_acceptance.expected-statuses = ["2xx", "3xx", "400", "401", "403", "404", "409", "429", "5xx"]

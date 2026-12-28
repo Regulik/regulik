@@ -1,0 +1,63 @@
+{
+  "forbidden": [
+    {
+      "name": "no-cycles",
+      "severity": "error",
+      "from": {},
+      "to": { "circular": true }
+    },
+    {
+      "name": "independent-applications",
+      "severity": "error",
+      "from": { "path": "^apps/([^/]+)/" },
+      "to": { "path": "^apps/", "pathNot": "^apps/$1/" }
+    },
+    {
+      "name": "contracts-independent-of-apps",
+      "severity": "error",
+      "from": { "path": "^packages/contracts/" },
+      "to": { "path": "^apps/" }
+    },
+    {
+      "name": "domain-only-depends-on-domain-and-contracts",
+      "severity": "error",
+      "from": { "path": "^apps/([^/]+)/src/([^/]+)/domain/" },
+      "to": {
+        "pathNot": "^(apps/$1/src/($2|shared)/domain/|packages/contracts/|node_modules/valibot/)"
+      }
+    },
+    {
+      "name": "services-independent-of-adapters",
+      "severity": "error",
+      "from": { "path": "^apps/[^/]+/src/[^/]+/service/" },
+      "to": { "path": "^apps/[^/]+/src/([^/]+/infra/|[^/]+[.]ts$)" }
+    },
+    {
+      "name": "services-independent-of-infrastructure",
+      "severity": "error",
+      "from": { "path": "^apps/[^/]+/src/[^/]+/service/" },
+      "to": {
+        "path": "^((node:)?fs(/|$)|node_modules/(@hono/node-server|better-sqlite3|drizzle-orm|hono|hono-openapi|workerd)/)"
+      }
+    },
+    {
+      "name": "cross-slice-access-through-services",
+      "severity": "error",
+      "from": { "path": "^apps/([^/]+)/src/([^/]+)/" },
+      "to": {
+        "path": "^apps/$1/src/",
+        "pathNot": "^apps/$1/src/($2/|shared/|[^/]+/service/)"
+      }
+    },
+    {
+      "name": "shared-independent-of-features",
+      "severity": "error",
+      "from": { "path": "^apps/([^/]+)/src/shared/" },
+      "to": { "path": "^apps/$1/src/", "pathNot": "^apps/$1/src/shared/" }
+    }
+  ],
+  "options": {
+    "tsPreCompilationDeps": true,
+    "doNotFollow": { "path": "node_modules" }
+  }
+}

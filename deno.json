@@ -5,8 +5,18 @@
     "test:unit": "env npm run test:unit",
     "test:component": "env npm run test:component",
     "test:integration": "env npm run test:integration",
+    "test:schemathesis": "node tools/api/main.ts",
     "test:resources": "env npm run test:resources",
-    "lint": "deno fmt --check && deno lint && deno check ."
+    "lint": "deno fmt --check && deno lint && deno check . && env npm run lint:architecture",
+    "cli:test": "deno test --frozen --allow-read --allow-write --allow-run tests/distribution",
+    "cli:build": "deno run --allow-read --allow-write=dist --allow-run --allow-env tools/release/main.ts build",
+    "cli:build-all": "deno run --allow-read --allow-write=dist --allow-run --allow-env tools/release/main.ts build-all",
+    "cli:verify": "deno run --allow-read --allow-write=dist --allow-run --allow-env tools/release/main.ts verify",
+    "cli:package": "deno run --allow-read --allow-write=dist --allow-run --allow-env tools/release/main.ts package",
+    "cli:install": "deno run --allow-read --allow-write=dist --allow-run --allow-env tools/release/main.ts install",
+    "api:generate": "env npm run api:generate",
+    "api:check": "env npm run api:check",
+    "api:docs": "deno run --allow-net=127.0.0.1 --allow-read --allow-env --allow-ffi tools/api-docs/main.ts"
   },
   "fmt": {
     "include": [
@@ -16,6 +26,9 @@
       "**/*.jsx",
       "**/*.json",
       "**/*.jsonc"
+    ],
+    "exclude": [
+      "packages/api/generated/"
     ]
   },
   "compilerOptions": {
@@ -34,7 +47,9 @@
   },
   "lint": {
     "rules": {
-      "tags": ["recommended"],
+      "tags": [
+        "recommended"
+      ],
       "include": [
         "ban-untagged-todo",
         "default-param-last",
@@ -51,6 +66,12 @@
         "single-var-declarator",
         "verbatim-module-syntax"
       ]
-    }
-  }
+    },
+    "exclude": [
+      "packages/api/generated/"
+    ]
+  },
+  "exclude": [
+    "dist/"
+  ]
 }

@@ -7,6 +7,21 @@ Regulik routes HTTP requests by hostname and loads apps on demand in one
 the 50 ms CPU limit nor the 50-subrequest limit. Health check timeouts cannot
 stop synchronous infinite loops.
 
+## Install the CLI client
+
+Once a [GitHub release](https://github.com/Regulik/regulik/releases) is
+published, install or update on macOS or glibc Linux (ARM64 or AMD64) with
+
+```sh
+curl -fsSL https://github.com/Regulik/regulik/releases/latest/download/install.sh | sh
+```
+
+## API reference
+
+Run `npm ci` and `deno task api:docs` at the repository root. Open
+[Swagger UI](http://127.0.0.1:8090) to browse Control or Gateway Internal
+without starting either service.
+
 ## Run locally
 
 Use Node.js 26.15.x. From the repository root, run
@@ -58,3 +73,42 @@ Coverage measures only code running in Node.js.
 Run `npm run test:resources` separately on macOS or Linux to measure latency,
 RSS, CPU time, and child processes with 0, 1, 10, and 100 apps.
 See [deno.json](deno.json) for individual test commands.
+
+## Application management
+
+For the first start, also provide `admin-email` and
+`admin-password` (8–128 characters). Remove both bootstrap files once the
+operator has been created. Use a writable private directory for SQLite.
+
+Create a dedicated system user and state directory on Debian or Ubuntu:
+
+```sh
+sudo useradd --system --home-dir /var/lib/regulik --shell /usr/sbin/nologin regulik
+sudo install -d -o regulik -g regulik -m 700 /var/lib/regulik
+```
+
+For credentials with systemd, use a unit:
+
+```ini
+[Service]
+User=regulik
+Group=regulik
+StateDirectory=regulik
+LoadCredential=auth-secret:/etc/regulik/auth-secret
+LoadCredential=admin-email:/etc/regulik/admin-email
+LoadCredential=admin-password:/etc/regulik/admin-password
+# Optional initial installation settings. Include both lines or omit both.
+LoadCredential=control-origin:/etc/regulik/control-origin
+LoadCredential=apps-domain:/etc/regulik/apps-domain
+```
+
+With this configuration:
+
+- `StateDirectory=regulik` automatically creates `/var/lib/regulik` with the
+  correct owner, so the `install` command above is unnecessary.
+- `LoadCredential=...` automatically creates `/run/credentials/regulik` for
+  `regulik.service`.
+- Control runs as `regulik` without sudo.
+
+`CREDENTIALS_DIRECTORY` defaults to `/run/credentials/regulik` and
+`DATABASE_PATH` to `/var/lib/regulik/control.db`.

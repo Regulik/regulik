@@ -1,45 +1,23 @@
+import * as docs from "../../../packages/api/gateway.ts";
 import { Hono } from "hono";
-import * as v from "valibot";
-import { routeManifest } from "../../../packages/contracts/route-manifest.ts";
-import { matchesPublished } from "./confirm-release/index.ts";
-import type { Bindings } from "./runtime/index.ts";
-import { errorResponse, unexpectedError } from "./error-response.ts";
-import { probe } from "./validate-release/index.ts";
+import { releaseRoutes } from "./releases/infra/route/releases.ts";
+import { WorkerReleaseProbe } from "./releases/infra/workerd/probe.ts";
+import { ReleaseService } from "./releases/service/release-service.ts";
+import type { Bindings } from "./shared/infra/workerd/bindings.ts";
+import { RouteStore } from "./shared/infra/workerd/route-store.ts";
+import {
+  errorResponse,
+  unexpectedError,
+} from "./shared/infra/route/error-response.ts";
 
 const app = new Hono<{ Bindings: Bindings }>();
 
-app.get("/_internal/health", (c) => c.text("OK"));
-
-for (const operation of ["validate", "confirm"] as const) {
-  app.post("/_internal/" + operation, async (c) => {
-    let body: unknown;
-
-    try {
-      body = await c.req.json();
-    } catch (error) {
-      if (error instanceof SyntaxError) return errorResponse("invalid-request");
-      throw error;
-    }
-
-    const input = v.safeParse(routeManifest, body);
-    if (!input.success) return errorResponse("invalid-route-input");
-
-    const route = input.output;
-
-    if (operation === "confirm") {
-      const publication = await matchesPublished(c.env, route);
-
-      if (publication !== "match") return errorResponse(publication);
-    }
-
-    const result = await probe(c.env, route, operation);
-
-    if (result !== "healthy") return errorResponse(result);
-
-    const { applicationId, releaseId, revision } = route;
-    return c.json({ applicationId, releaseId, revision });
-  });
-}
+app.get("/_internal/health", docs.health, (c) => c.text("OK"));
+releaseRoutes(app, (env) =>
+  new ReleaseService(
+    new RouteStore(env.routes),
+    WorkerReleaseProbe.fromBindings(env),
+  ));
 
 app.notFound(() => errorResponse("endpoint-not-found"));
 app.onError(unexpectedError);

@@ -1,0 +1,20 @@
+import {
+  type GatewayErrorKind,
+  gatewayErrors,
+  httpStatus,
+} from "../../../../../../packages/contracts/gateway-error.ts";
+
+export function errorResponse(kind: GatewayErrorKind): Response {
+  const body = gatewayErrors[kind];
+
+  return Response.json(body, {
+    status: httpStatus[body.statusCode],
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
+export function unexpectedError(error: unknown): Response {
+  console.error("Unexpected gateway error", error);
+
+  return errorResponse("internal-error");
+}

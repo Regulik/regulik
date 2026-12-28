@@ -1,0 +1,1962 @@
+openapi: 3.1.0
+info:
+  title: Regulik Control API
+  description: Operator sessions, applications and deployment credentials. Use HTTPS. Milestone 2 registers applications but cannot yet publish a release.
+  version: 0.0.0
+tags:
+  - name: Health
+  - name: Applications
+  - name: Sessions
+  - name: Tokens
+  - name: Deployments
+  - name: Installation
+components:
+  securitySchemes:
+    OperatorSession:
+      type: apiKey
+      in: cookie
+      name: __Secure-better-auth.session_token
+      description: Send Origin equal to the Control origin. It may be omitted only on GET and HEAD.
+    DeployToken:
+      type: http
+      scheme: Bearer
+  schemas:
+    PrimaryDomain:
+      type: object
+      properties:
+        hostname:
+          type: string
+          maxLength: 250
+          pattern: ^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$
+        state:
+          enum:
+            - pending
+            - verified
+            - active
+          type: string
+      required:
+        - hostname
+        - state
+      additionalProperties: false
+    Generation:
+      type: integer
+      minimum: 0
+      maximum: 9007199254740991
+    Application:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,128}$
+        name:
+          type: string
+          pattern: ^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$
+        domain:
+          $ref: "#/components/schemas/PrimaryDomain"
+        url:
+          type: string
+          format: uri
+        status:
+          enum:
+            - registered
+            - ready
+          type: string
+        activeReleaseId:
+          anyOf:
+            - type: string
+              pattern: ^[A-Za-z0-9_-]{1,128}$
+            - type: "null"
+        revision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        tokenGeneration:
+          $ref: "#/components/schemas/Generation"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - domain
+        - url
+        - status
+        - activeReleaseId
+        - revision
+        - tokenGeneration
+        - createdAt
+      additionalProperties: false
+    TokenIssued:
+      type: object
+      properties:
+        application:
+          $ref: "#/components/schemas/Application"
+        token:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{86}$
+          description: Shown once. A replay cannot recover this secret.
+      required:
+        - application
+        - token
+      additionalProperties: false
+    Credentials:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+        - email
+        - password
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Check Control availability
+      tags:
+        - Health
+      responses:
+        "200":
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    const: ok
+                required:
+                  - status
+                additionalProperties: false
+        "500":
+          description: An unexpected control plane error occurred.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INTERNAL_ERROR
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: INTERNAL_SERVER_ERROR
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+  /v1/apps:
+    get:
+      operationId: Applications_listApplications
+      summary: List applications
+      tags:
+        - Applications
+      security:
+        - OperatorSession: []
+      responses:
+        "200":
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Application"
+        "401":
+          description: Authentication is missing or invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - UNAUTHORIZED
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNAUTHORIZED
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - FORBIDDEN
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: FORBIDDEN
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "500":
+          description: An unexpected control plane error occurred.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INTERNAL_ERROR
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: INTERNAL_SERVER_ERROR
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+  /v1/apps/{name}:
+    get:
+      operationId: Applications_getApplication
+      summary: Get application status
+      tags:
+        - Applications
+      security:
+        - OperatorSession: []
+      responses:
+        "200":
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Application"
+        "400":
+          description: The application name is invalid or reserved.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INVALID_APPLICATION_NAME
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: BAD_REQUEST
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "401":
+          description: Authentication is missing or invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - UNAUTHORIZED
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNAUTHORIZED
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - FORBIDDEN
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: FORBIDDEN
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "404":
+          description: No application is registered with this name.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - APPLICATION_NOT_FOUND
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: NOT_FOUND
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "500":
+          description: An unexpected control plane error occurred.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INTERNAL_ERROR
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: INTERNAL_SERVER_ERROR
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+      parameters:
+        - in: path
+          name: name
+          schema:
+            type: string
+            pattern: ^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$
+          required: true
+  /v1/deploy:
+    post:
+      operationId: Deployments_deployWithToken
+      summary: Submit an ESM bundle for the token's application
+      tags:
+        - Deployments
+      requestBody:
+        required: true
+        content:
+          application/javascript:
+            schema:
+              type: string
+              format: binary
+              minLength: 1
+              description: Raw JavaScript ESM bundle, 1 to 1,000,000 bytes.
+      security:
+        - DeployToken: []
+      responses:
+        "400":
+          description: Token deployments cannot specify an application or query parameters. The request is invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - UNEXPECTED_PARAMETERS
+                      - INVALID_REQUEST
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: BAD_REQUEST
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "401":
+          description: Authentication is missing or invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - UNAUTHORIZED
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNAUTHORIZED
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "413":
+          description: The request body is too large.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - PAYLOAD_TOO_LARGE
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: PAYLOAD_TOO_LARGE
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "415":
+          description: The request uses an unsupported content type.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - UNSUPPORTED_MEDIA_TYPE
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNSUPPORTED_MEDIA_TYPE
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "422":
+          description: The deployment bundle must not be empty.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INVALID_BUNDLE
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNPROCESSABLE_ENTITY
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "500":
+          description: An unexpected control plane error occurred.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INTERNAL_ERROR
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: INTERNAL_SERVER_ERROR
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "503":
+          description: M2 registers the application but publication is unavailable until M3.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    const: PUBLICATION_UNAVAILABLE
+                  message:
+                    type: string
+                  statusCode:
+                    const: SERVICE_UNAVAILABLE
+                  application:
+                    $ref: "#/components/schemas/Application"
+                required:
+                  - code
+                  - message
+                  - statusCode
+                  - application
+                additionalProperties: false
+  /v1/apps/{name}/deploy:
+    post:
+      operationId: Deployments_deployApplication
+      summary: Submit an ESM bundle as an operator
+      tags:
+        - Deployments
+      requestBody:
+        required: true
+        content:
+          application/javascript:
+            schema:
+              type: string
+              format: binary
+              minLength: 1
+              description: Raw JavaScript ESM bundle, 1 to 1,000,000 bytes.
+      security:
+        - OperatorSession: []
+      responses:
+        "400":
+          description: The application name is invalid or reserved. The application name and domain do not form a valid route hostname. The request is invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INVALID_APPLICATION_NAME
+                      - INVALID_HOSTNAME
+                      - INVALID_REQUEST
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: BAD_REQUEST
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "401":
+          description: Authentication is missing or invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - UNAUTHORIZED
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNAUTHORIZED
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - FORBIDDEN
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: FORBIDDEN
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "404":
+          description: No application is registered with this name.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - APPLICATION_NOT_FOUND
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: NOT_FOUND
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "413":
+          description: The request body is too large.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - PAYLOAD_TOO_LARGE
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: PAYLOAD_TOO_LARGE
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "415":
+          description: The request uses an unsupported content type.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - UNSUPPORTED_MEDIA_TYPE
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNSUPPORTED_MEDIA_TYPE
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "422":
+          description: The deployment bundle must not be empty.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INVALID_BUNDLE
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNPROCESSABLE_ENTITY
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "500":
+          description: An unexpected control plane error occurred.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INTERNAL_ERROR
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: INTERNAL_SERVER_ERROR
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "503":
+          description: M2 registers the application but publication is unavailable until M3.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    const: PUBLICATION_UNAVAILABLE
+                  message:
+                    type: string
+                  statusCode:
+                    const: SERVICE_UNAVAILABLE
+                  application:
+                    $ref: "#/components/schemas/Application"
+                required:
+                  - code
+                  - message
+                  - statusCode
+                  - application
+                additionalProperties: false
+      parameters:
+        - in: path
+          name: name
+          schema:
+            type: string
+            pattern: ^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$
+          required: true
+        - in: query
+          name: create
+          schema:
+            type: boolean
+          description: Provide at most once. Only true permits registration.
+  /v1/apps/{name}/token:
+    post:
+      operationId: Tokens_createToken
+      summary: Issue the first deploy token
+      tags:
+        - Tokens
+      security:
+        - OperatorSession: []
+      responses:
+        "201":
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenIssued"
+        "400":
+          description: The application name is invalid or reserved. The application name and domain do not form a valid route hostname. The request is invalid. Token issuance requires a UUID v7 Idempotency-Key. Update ruli if necessary.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INVALID_APPLICATION_NAME
+                      - INVALID_HOSTNAME
+                      - INVALID_REQUEST
+                      - INVALID_IDEMPOTENCY_KEY
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: BAD_REQUEST
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "401":
+          description: Authentication is missing or invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - UNAUTHORIZED
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNAUTHORIZED
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - FORBIDDEN
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: FORBIDDEN
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "404":
+          description: No application is registered with this name.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - APPLICATION_NOT_FOUND
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: NOT_FOUND
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "409":
+          description: A deploy token already exists. Rotate it to issue a new one. This request already created a token. The secret cannot be recovered. Rotate it if a new token is needed. This key was used for another token request.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - TOKEN_EXISTS
+                      - TOKEN_ALREADY_CREATED
+                      - IDEMPOTENCY_KEY_CONFLICT
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: CONFLICT
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "500":
+          description: An unexpected control plane error occurred.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INTERNAL_ERROR
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: INTERNAL_SERVER_ERROR
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+      parameters:
+        - in: path
+          name: name
+          schema:
+            type: string
+            pattern: ^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$
+          required: true
+        - in: header
+          name: Idempotency-Key
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+          required: true
+          description: Generate one UUID v7 per operation. Reuse it only for an identical retry.
+        - in: query
+          name: create
+          schema:
+            type: boolean
+          description: Provide at most once. Only true permits registration.
+  /v1/apps/{name}/token/rotate:
+    post:
+      operationId: Tokens_rotateToken
+      summary: Replace the token and revoke the previous credential
+      tags:
+        - Tokens
+      security:
+        - OperatorSession: []
+      responses:
+        "200":
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenIssued"
+        "400":
+          description: The application name is invalid or reserved. Token issuance requires a UUID v7 Idempotency-Key. Update ruli if necessary. Supply X-Token-Generation from app status. Update ruli if necessary.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INVALID_APPLICATION_NAME
+                      - INVALID_IDEMPOTENCY_KEY
+                      - TOKEN_GENERATION_REQUIRED
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: BAD_REQUEST
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "401":
+          description: Authentication is missing or invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - UNAUTHORIZED
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNAUTHORIZED
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - FORBIDDEN
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: FORBIDDEN
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "404":
+          description: No application is registered with this name.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - APPLICATION_NOT_FOUND
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: NOT_FOUND
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "409":
+          description: Create the first deploy token before rotation. This rotation already completed. The secret cannot be recovered. Rotate again only if a new token is needed. Token generation changed. Check app status before rotating again. This key was used for another token request.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - TOKEN_MISSING
+                      - TOKEN_ALREADY_ROTATED
+                      - TOKEN_GENERATION_CONFLICT
+                      - IDEMPOTENCY_KEY_CONFLICT
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: CONFLICT
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "500":
+          description: An unexpected control plane error occurred.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INTERNAL_ERROR
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: INTERNAL_SERVER_ERROR
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+      parameters:
+        - in: path
+          name: name
+          schema:
+            type: string
+            pattern: ^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$
+          required: true
+        - in: header
+          name: Idempotency-Key
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+          required: true
+          description: Generate one UUID v7 per operation. Reuse it only for an identical retry.
+        - in: header
+          name: X-Token-Generation
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          required: true
+          description: Use tokenGeneration from application status. Preserve it across retries.
+  /v1/installation:
+    get:
+      operationId: Installation_getInstallation
+      summary: Get installation addresses, domain readiness and revision
+      tags:
+        - Installation
+      security:
+        - OperatorSession: []
+      responses:
+        "200":
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  controlOrigin:
+                    type: string
+                  applicationsDomain:
+                    type: string
+                  exampleApplicationUrl:
+                    type: string
+                  dnsStatus:
+                    enum:
+                      - unverified
+                    type: string
+                  tlsStatus:
+                    enum:
+                      - unverified
+                    type: string
+                  revision:
+                    type: integer
+                    minimum: 1
+                    maximum: 9007199254740991
+                required:
+                  - controlOrigin
+                  - applicationsDomain
+                  - exampleApplicationUrl
+                  - dnsStatus
+                  - tlsStatus
+                  - revision
+                additionalProperties: false
+        "401":
+          description: Authentication is missing or invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - UNAUTHORIZED
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNAUTHORIZED
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - FORBIDDEN
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: FORBIDDEN
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "500":
+          description: An unexpected control plane error occurred.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INTERNAL_ERROR
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: INTERNAL_SERVER_ERROR
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+    patch:
+      operationId: Installation_updateInstallation
+      summary: Change the control origin or applications domain with optimistic locking
+      tags:
+        - Installation
+      security:
+        - OperatorSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                controlOrigin:
+                  type: string
+                applicationsDomain:
+                  type: string
+                  maxLength: 250
+                  pattern: ^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$
+                revision:
+                  type: integer
+                  minimum: 1
+                  maximum: 9007199254740991
+              required:
+                - revision
+              additionalProperties: false
+      responses:
+        "200":
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  controlOrigin:
+                    type: string
+                  applicationsDomain:
+                    type: string
+                  exampleApplicationUrl:
+                    type: string
+                  dnsStatus:
+                    enum:
+                      - unverified
+                    type: string
+                  tlsStatus:
+                    enum:
+                      - unverified
+                    type: string
+                  revision:
+                    type: integer
+                    minimum: 1
+                    maximum: 9007199254740991
+                required:
+                  - controlOrigin
+                  - applicationsDomain
+                  - exampleApplicationUrl
+                  - dnsStatus
+                  - tlsStatus
+                  - revision
+                additionalProperties: false
+        "400":
+          description: The request is invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INVALID_REQUEST
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: BAD_REQUEST
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "401":
+          description: Authentication is missing or invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - UNAUTHORIZED
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNAUTHORIZED
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - FORBIDDEN
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: FORBIDDEN
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "409":
+          description: Installation settings changed. Reload them and retry. Control origin conflicts with the fixed installation origin.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INSTALLATION_REVISION_CONFLICT
+                      - INSTALLATION_ORIGIN_CONFLICT
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: CONFLICT
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "413":
+          description: The request body is too large.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - PAYLOAD_TOO_LARGE
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: PAYLOAD_TOO_LARGE
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "422":
+          description: Applications domain is invalid or overlaps the control hostname.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INSTALLATION_DOMAIN_INVALID
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNPROCESSABLE_ENTITY
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "500":
+          description: An unexpected control plane error occurred.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INTERNAL_ERROR
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: INTERNAL_SERVER_ERROR
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+  /api/auth/sign-in/email:
+    post:
+      operationId: Sessions_signIn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credentials"
+      summary: Sign in and obtain a secure operator cookie
+      tags:
+        - Sessions
+      responses:
+        "200":
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    const: authenticated
+                  firstLogin:
+                    type: boolean
+                  installation:
+                    type: object
+                    properties:
+                      controlOrigin:
+                        type: string
+                      applicationsDomain:
+                        type: string
+                      exampleApplicationUrl:
+                        type: string
+                      dnsStatus:
+                        enum:
+                          - unverified
+                        type: string
+                      tlsStatus:
+                        enum:
+                          - unverified
+                        type: string
+                      revision:
+                        type: integer
+                        minimum: 1
+                        maximum: 9007199254740991
+                    required:
+                      - controlOrigin
+                      - applicationsDomain
+                      - exampleApplicationUrl
+                      - dnsStatus
+                      - tlsStatus
+                      - revision
+                    additionalProperties: false
+                required:
+                  - status
+                  - firstLogin
+                  - installation
+                additionalProperties: false
+          headers:
+            Set-Cookie:
+              required: true
+              schema:
+                type: string
+        "400":
+          description: The request is invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INVALID_REQUEST
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: BAD_REQUEST
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "401":
+          description: Authentication is missing or invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - UNAUTHORIZED
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNAUTHORIZED
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - FORBIDDEN
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: FORBIDDEN
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "404":
+          description: No endpoint matches this HTTP method and path.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - ENDPOINT_NOT_FOUND
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: NOT_FOUND
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "409":
+          description: Control origin conflicts with the fixed installation origin.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INSTALLATION_ORIGIN_CONFLICT
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: CONFLICT
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "413":
+          description: The request body is too large.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - PAYLOAD_TOO_LARGE
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: PAYLOAD_TOO_LARGE
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "415":
+          description: The request uses an unsupported content type.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - UNSUPPORTED_MEDIA_TYPE
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNSUPPORTED_MEDIA_TYPE
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "422":
+          description: The authentication request could not be processed. Applications domain cannot be derived automatically. Provide an explicit apps-domain credential file. Applications domain is invalid or overlaps the control hostname.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INVALID_AUTH_INPUT
+                      - APPLICATIONS_DOMAIN_REQUIRED
+                      - INSTALLATION_DOMAIN_INVALID
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNPROCESSABLE_ENTITY
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "429":
+          description: Too many requests. Try again later.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - TOO_MANY_REQUESTS
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: TOO_MANY_REQUESTS
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+          headers:
+            Retry-After:
+              description: How long to wait before retrying the request.
+              schema:
+                type: string
+        "500":
+          description: An unexpected control plane error occurred.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INTERNAL_ERROR
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: INTERNAL_SERVER_ERROR
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "503":
+          description: Authentication is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - AUTH_UNAVAILABLE
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: SERVICE_UNAVAILABLE
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+  /api/auth/sign-out:
+    post:
+      operationId: Sessions_signOut
+      summary: Revoke the session and expire its cookie
+      tags:
+        - Sessions
+      security:
+        - OperatorSession: []
+      responses:
+        "200":
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    const: true
+                required:
+                  - success
+                additionalProperties: false
+        "400":
+          description: The request is invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INVALID_REQUEST
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: BAD_REQUEST
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "401":
+          description: Authentication is missing or invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - UNAUTHORIZED
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNAUTHORIZED
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - FORBIDDEN
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: FORBIDDEN
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "404":
+          description: No endpoint matches this HTTP method and path.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - ENDPOINT_NOT_FOUND
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: NOT_FOUND
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "413":
+          description: The request body is too large.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - PAYLOAD_TOO_LARGE
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: PAYLOAD_TOO_LARGE
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "415":
+          description: The request uses an unsupported content type.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - UNSUPPORTED_MEDIA_TYPE
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNSUPPORTED_MEDIA_TYPE
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "422":
+          description: The authentication request could not be processed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INVALID_AUTH_INPUT
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNPROCESSABLE_ENTITY
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "429":
+          description: Too many requests. Try again later.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - TOO_MANY_REQUESTS
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: TOO_MANY_REQUESTS
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+          headers:
+            Retry-After:
+              description: How long to wait before retrying the request.
+              schema:
+                type: string
+        "500":
+          description: An unexpected control plane error occurred.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INTERNAL_ERROR
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: INTERNAL_SERVER_ERROR
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "503":
+          description: Authentication is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - AUTH_UNAVAILABLE
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: SERVICE_UNAVAILABLE
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+  /api/auth/get-session:
+    get:
+      operationId: Sessions_getSession
+      summary: Inspect the current operator session
+      tags:
+        - Sessions
+      security:
+        - OperatorSession: []
+      responses:
+        "200":
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    type: object
+                    properties:
+                      email:
+                        type: string
+                    required:
+                      - email
+                    additionalProperties: false
+                  session:
+                    type: object
+                    properties:
+                      expiresAt:
+                        type: string
+                        format: date-time
+                    required:
+                      - expiresAt
+                    additionalProperties: false
+                required:
+                  - user
+                  - session
+                additionalProperties: false
+        "401":
+          description: Authentication is missing or invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - UNAUTHORIZED
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNAUTHORIZED
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - FORBIDDEN
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: FORBIDDEN
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "500":
+          description: An unexpected control plane error occurred.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INTERNAL_ERROR
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: INTERNAL_SERVER_ERROR
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false

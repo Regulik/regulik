@@ -1,0 +1,419 @@
+openapi: 3.1.0
+info:
+  title: Regulik Gateway Internal API
+  description: Loopback only. Never expose this service through a public proxy.
+  version: 0.0.0
+tags:
+  - name: Health
+  - name: Releases
+servers:
+  - url: http://127.0.0.1:8081
+    description: Internal listener
+    variables: {}
+components:
+  schemas:
+    Publication:
+      type: object
+      properties:
+        applicationId:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,128}$
+        releaseId:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,128}$
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+        - applicationId
+        - releaseId
+        - revision
+      additionalProperties: false
+    RouteManifest:
+      type: object
+      properties:
+        schemaVersion:
+          const: 1
+        applicationId:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,128}$
+        hostname:
+          type: string
+          maxLength: 250
+          pattern: ^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$
+        releaseId:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,128}$
+        artifactHash:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        compatibilityDate:
+          type: string
+          format: date
+          description: Supported dates range from 2021-11-01 to 2026-12-16.
+        compatibilityFlags:
+          type: array
+          items:
+            type: string
+          maxItems: 0
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+        - schemaVersion
+        - applicationId
+        - hostname
+        - releaseId
+        - artifactHash
+        - compatibilityDate
+        - compatibilityFlags
+        - revision
+      additionalProperties: false
+paths:
+  /_internal/health:
+    get:
+      operationId: health
+      summary: Check Gateway availability
+      parameters: []
+      tags:
+        - Health
+      responses:
+        "200":
+          description: The request has succeeded.
+          content:
+            text/plain:
+              schema:
+                const: OK
+        "500":
+          description: An unexpected gateway error occurred.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INTERNAL_ERROR
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: INTERNAL_SERVER_ERROR
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+  /_internal/validate:
+    post:
+      operationId: Releases_validate
+      summary: Probe a candidate without publishing
+      parameters: []
+      tags:
+        - Releases
+      responses:
+        "200":
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Publication"
+        "400":
+          description: The request body must contain valid JSON. The submitted manifest does not match the route schema.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INVALID_REQUEST
+                      - INVALID_ROUTE_INPUT
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: BAD_REQUEST
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "413":
+          description: The request body is too large.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - PAYLOAD_TOO_LARGE
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: PAYLOAD_TOO_LARGE
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "422":
+          description: The bundle failed integrity or format validation. The bundle exceeds the 1,000,000-byte limit. The /_platform/health endpoint returned a non-2xx status.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INVALID_ARTIFACT
+                      - ARTIFACT_TOO_LARGE
+                      - HEALTH_CHECK_FAILED
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNPROCESSABLE_ENTITY
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "500":
+          description: An unexpected gateway error occurred.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INTERNAL_ERROR
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: INTERNAL_SERVER_ERROR
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "503":
+          description: The gateway could not read the release bundle. The gateway could not start the release or obtain a response.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - ARTIFACT_UNAVAILABLE
+                      - RELEASE_UNAVAILABLE
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: SERVICE_UNAVAILABLE
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "504":
+          description: The /_platform/health endpoint did not respond within 5 seconds.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - HEALTH_CHECK_TIMEOUT
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: GATEWAY_TIMEOUT
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RouteManifest"
+  /_internal/confirm:
+    post:
+      operationId: Releases_confirm
+      summary: Verify the published manifest and probe its active release
+      parameters: []
+      tags:
+        - Releases
+      responses:
+        "200":
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Publication"
+        "400":
+          description: The request body must contain valid JSON. The submitted manifest does not match the route schema.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INVALID_REQUEST
+                      - INVALID_ROUTE_INPUT
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: BAD_REQUEST
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "409":
+          description: The requested route revision is not currently published.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - PUBLICATION_CONFLICT
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: CONFLICT
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "413":
+          description: The request body is too large.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - PAYLOAD_TOO_LARGE
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: PAYLOAD_TOO_LARGE
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "422":
+          description: The bundle failed integrity or format validation. The bundle exceeds the 1,000,000-byte limit. The /_platform/health endpoint returned a non-2xx status.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INVALID_ARTIFACT
+                      - ARTIFACT_TOO_LARGE
+                      - HEALTH_CHECK_FAILED
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNPROCESSABLE_ENTITY
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "500":
+          description: An unexpected gateway error occurred.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INTERNAL_ERROR
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: INTERNAL_SERVER_ERROR
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "503":
+          description: The gateway could not read the release bundle. The gateway could not start the release or obtain a response. The published route manifest is invalid. The published route hostname does not match the requested hostname. The gateway could not read the application route.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - ARTIFACT_UNAVAILABLE
+                      - RELEASE_UNAVAILABLE
+                      - INVALID_MANIFEST
+                      - HOSTNAME_MISMATCH
+                      - ROUTE_UNAVAILABLE
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: SERVICE_UNAVAILABLE
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "504":
+          description: The /_platform/health endpoint did not respond within 5 seconds.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - HEALTH_CHECK_TIMEOUT
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: GATEWAY_TIMEOUT
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RouteManifest"

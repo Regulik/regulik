@@ -11,7 +11,10 @@ import {
   isStartupFailure,
   unavailable,
 } from "../../../shared/infra/workerd/failure.ts";
-import { ReleaseWorkers } from "../../../shared/infra/workerd/release-workers.ts";
+import {
+  isLoadFailure,
+  ReleaseWorkers,
+} from "../../../shared/infra/workerd/release-workers.ts";
 import type { ProbeResult, ReleaseProbe } from "../../service/ports.ts";
 
 export class WorkerReleaseProbe implements ReleaseProbe {
@@ -46,11 +49,15 @@ export class WorkerReleaseProbe implements ReleaseProbe {
   }
 
   async active(route: RouteManifest): Promise<ProbeResult> {
-    return await checkHealth(
-      this.#workers.active(route),
-      route,
-      (error) => logged(error, unavailable(error)),
-    );
+    let worker: Fetcher;
+
+    try {
+      worker = this.#workers.active(route);
+    } catch (error) {
+      return logged(error, unavailable(error));
+    }
+
+    return await checkHealth(worker, route, activeFailure);
   }
 }
 
@@ -77,6 +84,13 @@ function startedCandidateFailure(error: unknown): ProbeResult {
   const kind = isStartupFailure(error) ? "invalid-artifact" : "unhealthy";
 
   return { kind, detail: describeError(error) };
+}
+
+// The published release loads its code on first use, so loading fails here too.
+function activeFailure(error: unknown): ProbeResult {
+  if (isLoadFailure(error)) return logged(error, unavailable(error));
+
+  return { kind: "unhealthy", detail: describeError(error) };
 }
 
 async function checkHealth(

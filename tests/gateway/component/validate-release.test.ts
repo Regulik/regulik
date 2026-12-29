@@ -93,3 +93,25 @@ it("validates candidates in fresh instances", async ({ env, route }) => {
   // Assert
   expect(result).toEqual({ kind: "healthy" });
 });
+
+it.for([
+  { kind: "Error", failure: new Error("worker failed") },
+  { kind: "TypeError", failure: new TypeError("worker failed") },
+])(
+  "a $kind thrown by the published release fails its health check",
+  async ({ failure }, { env, route }) => {
+    // Arrange
+    env.loader = workerLoader(() => () => {
+      throw failure;
+    });
+
+    // Act
+    const result = await WorkerReleaseProbe.fromBindings(env).active(route);
+
+    // Assert
+    expect(result).toEqual({
+      kind: "unhealthy",
+      detail: failure.name + ": worker failed",
+    });
+  },
+);

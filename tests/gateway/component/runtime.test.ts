@@ -5,6 +5,10 @@ import { createHash } from "node:crypto";
 import { expect } from "vitest";
 import { ArtifactStore } from "../../../apps/gateway/src/shared/infra/workerd/artifact-store.ts";
 import { ReleaseWorkers } from "../../../apps/gateway/src/shared/infra/workerd/release-workers.ts";
+import type {
+  Bindings,
+  WorkerLoader,
+} from "../../../apps/gateway/src/shared/infra/workerd/bindings.ts";
 import { bundle, manifest } from "../../support/fixtures/route-manifest.ts";
 
 it("rejects an oversized bundle", async ({ env, files, route }) => {
@@ -119,4 +123,88 @@ it("reports a broken artifact stream as unavailable", async ({ route }) => {
 
   // Assert
   expect(result.kind).toBe("artifact-unavailable");
+});
+
+function loaderFailingOnGenerationZero(keys: string[]): WorkerLoader {
+  return {
+    get(key) {
+      keys.push(key);
+      return {
+        getEntrypoint: () => ({
+          fetch: () =>
+            key.endsWith("#0")
+              ? Promise.reject(new Error("regulik-load-failure:unavailable"))
+              : Promise.resolve(new Response("ok")),
+        }),
+      };
+    },
+    load() {
+      throw new Error("unexpected load");
+    },
+  };
+}
+
+function barrierArtifactStore(
+  artifacts: Bindings["artifacts"],
+  parties: number,
+): ArtifactStore {
+  const store = new ArtifactStore(artifacts);
+  const load = store.load.bind(store);
+  let arrived = 0;
+  let open!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+
+  store.load = async (route) => {
+    arrived += 1;
+    if (arrived === parties) open();
+    await gate;
+    return load(route);
+  };
+
+  return store;
+}
+
+it("advances the worker generation after a load failure", async ({ env }) => {
+  // Arrange
+  const route = manifest({ releaseId: "rel_generation_recovery" });
+  const keys: string[] = [];
+  const workers = new ReleaseWorkers(
+    loaderFailingOnGenerationZero(keys),
+    new ArtifactStore(env.artifacts),
+  );
+
+  // Act
+  const response = await workers.active(route).fetch(
+    new Request("https://app"),
+  );
+
+  // Assert
+  expect(await response.text()).toBe("ok");
+  expect(keys.map((key) => key.slice(-2))).toEqual(["#0", "#1"]);
+});
+
+it("does not advance the generation twice when two requests fail together", async ({ env }) => {
+  // Arrange
+  const route = manifest({ releaseId: "rel_concurrent_recovery" });
+  const keys: string[] = [];
+  const workers = new ReleaseWorkers(
+    loaderFailingOnGenerationZero(keys),
+    barrierArtifactStore(env.artifacts, 2),
+  );
+  const active = workers.active(route);
+
+  // Act
+  const responses = await Promise.all([
+    active.fetch(new Request("https://app")),
+    active.fetch(new Request("https://app")),
+  ]);
+
+  // Assert
+  expect(await Promise.all(responses.map((r) => r.text()))).toEqual([
+    "ok",
+    "ok",
+  ]);
+  expect(keys.map((key) => key.slice(-2))).toEqual(["#0", "#0", "#1", "#1"]);
 });

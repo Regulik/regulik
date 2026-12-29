@@ -1,5 +1,9 @@
 import * as v from "valibot";
 import { toFailureDetail } from "../../../../../../packages/contracts/failure-detail.ts";
+import {
+  type DeploymentResult,
+  deploymentResult,
+} from "../../../../../../packages/contracts/deployment.ts";
 import { controlErrors } from "../../../../../../packages/contracts/control-error.ts";
 import { httpStatus } from "../../../../../../packages/contracts/http-status.ts";
 import {
@@ -79,16 +83,27 @@ export function readLogout(
   return data;
 }
 
-// M2 defines no successful deployment response, even after registration.
-export function rejectDeployment(_data: unknown, response: Response): never {
-  throw new Error(`Unexpected deployment response (HTTP ${response.status}).`);
+export function readDeployment(
+  data: unknown,
+  response: Response,
+): DeploymentResult {
+  const result = v.safeParse(deploymentResult, data);
+  const expected = result.success && result.output.status === "applied"
+    ? [200, 201]
+    : [202];
+
+  if (!result.success || !expected.includes(response.status)) {
+    throw new Error(
+      `Unexpected deployment response (HTTP ${response.status}).`,
+    );
+  }
+  return result.output;
 }
 
 export interface Failure {
   code?: string;
   message?: string;
   statusCode?: keyof typeof httpStatus;
-  application?: App;
   detail?: string;
 }
 
@@ -114,11 +129,6 @@ export function readFailure(error: unknown, status: number): Failure {
     "statusCode" in error && error.statusCode === statusCode
       ? { code, message, statusCode }
       : { code };
-
-  if (code === "PUBLICATION_UNAVAILABLE" && "application" in error) {
-    const app = v.safeParse(appView, error.application);
-    if (app.success) return { ...failure, application: app.output };
-  }
 
   const detail = "detail" in error && typeof error.detail === "string"
     ? toFailureDetail(error.detail)

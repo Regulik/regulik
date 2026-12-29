@@ -1,3 +1,6 @@
+import { formatDeployment } from "../deploy-output.ts";
+import { newOperationKey } from "../operation-key.ts";
+import { failIfPending } from "../pending.ts";
 import { appFailure, formatAppList, formatAppStatus } from "../app-output.ts";
 import { Command as CliCommand } from "jsr:@cliffy/command@1.3.1";
 import {
@@ -38,6 +41,19 @@ function appCommand(deps: Dependencies) {
         formatAppStatus,
         appFailure(name),
       );
+    })
+    .command(
+      "reconcile <name:string>",
+      "Publish the saved deployment again and confirm it.",
+    )
+    .example("Finish a pending deployment", "ruli app reconcile demo")
+    .action(async (options, value) => {
+      const name = requireApplicationName(value);
+      const { client, output } = operatorContext(deps, options);
+      const reply = await client.reconcile(name, newOperationKey());
+
+      output.reportResponse(reply, formatDeployment, appFailure(name));
+      failIfPending(reply);
     })
     .command("token", tokenCommand(deps)).reset();
 }

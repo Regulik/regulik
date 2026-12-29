@@ -15,8 +15,6 @@ function errorBody(error: ControlError): ControlErrorResponse {
 
   const { kind } = error;
   switch (kind) {
-    case "publication_unavailable":
-      return { ...controlErrors[kind], application: error.application };
     case "bundle_rejected":
     case "health_check_failed":
     case "health_check_timeout":

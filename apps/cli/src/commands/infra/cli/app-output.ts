@@ -133,17 +133,6 @@ export function appFailure(name?: string): FailureFormatter {
       ? controlErrors.unauthorized
       : Object.values(controlErrors).find((item) => item.code === code);
     const message = failure?.message ?? "Request failed (HTTP " + status + ").";
-    if (failure?.code === "PUBLICATION_UNAVAILABLE") {
-      const app = error.application;
-      const appName = name ?? app?.name;
-      const hint = appName ? "ruli app status " + appName : undefined;
-      const heading = app
-        ? ui.header(app.name, app.url, statuses[app.status])
-        : "";
-
-      return ui.failure(message, failure.code, hint, heading);
-    }
-
     let hint: string | undefined;
 
     if (status === 401) {

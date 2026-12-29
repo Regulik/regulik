@@ -12,6 +12,10 @@ import { expect, test as base } from "vitest";
 import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { PublicationService } from "../../../apps/control/src/deployments/service/publication-service.ts";
+import { SqliteDeploymentRepository } from "../../../apps/control/src/deployments/infra/repo/sqlite.ts";
+import { FileRouteStorage } from "../../../apps/control/src/deployments/infra/storage/route-files.ts";
+import { SqliteUnitOfWork } from "../../../apps/control/src/shared/infra/persistence/unit-of-work.ts";
 import { ReleaseService } from "../../../apps/control/src/releases/service/release-service.ts";
 import { SqliteReleaseRepository } from "../../../apps/control/src/releases/infra/repo/sqlite.ts";
 import type { ValidationOutcome } from "../../../apps/control/src/releases/domain/release.ts";
@@ -41,10 +45,21 @@ function setup(
   const apps = new ApplicationService(
     repository,
     domains,
-    createArtifactService(db, artifacts),
-    new ReleaseService(new SqliteReleaseRepository(db), {
-      validate: () => Promise.resolve(outcome),
-    }),
+    {
+      artifacts: createArtifactService(db, artifacts),
+      releases: new ReleaseService(new SqliteReleaseRepository(db), {
+        validate: () => Promise.resolve(outcome),
+      }),
+      publication: new PublicationService({
+        unitOfWork: new SqliteUnitOfWork(db),
+        deployments: new SqliteDeploymentRepository(db),
+        routes: new FileRouteStorage(join(artifacts, "routes")),
+        confirmer: {
+          confirm: () => Promise.resolve({ kind: "confirmed" }),
+        },
+        applications: repository,
+      }),
+    },
   );
   const api = new Hono();
   applicationRoutes(api, apps, {
@@ -73,7 +88,7 @@ function setup(
           ? {}
           : { "X-Token-Generation": generation }),
         "Content-Type": "application/javascript",
-        ...releaseHeaders,
+        "X-Compatibility-Date": "2026-12-01",
       },
       ...(path.includes("/deploy") ? { body: "export default {}" } : {}),
     });
@@ -212,7 +227,8 @@ test("operator deploy registers once and survives a restart", async () => {
     const path = join(dir, "apps.db");
     const initial = await (async () => {
       await using cloud = setup(path);
-      return (await cloud.request("/demo/deploy?create=true", "POST")).json();
+      await cloud.request("/demo/deploy?create=true", "POST");
+      return cloud.apps.list();
     })();
 
     // Act
@@ -220,15 +236,13 @@ test("operator deploy registers once and survives a restart", async () => {
     const response = await reopened.request("/demo/deploy", "POST");
 
     // Assert
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({
-      application: initial.application,
-    });
+    expect(response.status).toBe(200);
+    expect(reopened.apps.list()[0]?.id).toBe(initial[0]?.id);
     expect(reopened.apps.list()).toEqual([
       expect.objectContaining({
-        status: "registered",
-        revision: 0,
-        activeReleaseId: null,
+        status: "ready",
+        revision: 1,
+        activeReleaseId: expect.any(String),
         url: "https://demo.apps.example.com",
       }),
     ]);
@@ -383,7 +397,7 @@ test("deploy token cannot list applications", async ({ cloud }) => {
 
 const registrationUrl = "/v1/apps/demo/deploy?create=true";
 const deployHeaders = {
-  ...releaseHeaders,
+  ...releaseHeaders(),
   Cookie: "session=test",
   Origin: controlOrigin,
   "Content-Type": "application/javascript",
@@ -479,10 +493,8 @@ test("deploy accepts exactly 1,000,000 bytes for registration", async ({ cloud }
   });
 
   // Assert
-  expect(response.status).toBe(503);
-  expect(await response.json()).toMatchObject({
-    code: "PUBLICATION_UNAVAILABLE",
-  });
+  expect(response.status).toBe(201);
+  expect(await response.json()).toMatchObject({ status: "applied" });
   expect(cloud.apps.list()).toHaveLength(1);
 });
 
@@ -556,11 +568,8 @@ test.for(["Application/JavaScript", "application/javascript ; charset=utf-8"])(
     });
 
     // Assert
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({
-      code: "PUBLICATION_UNAVAILABLE",
-      application: { name: "demo" },
-    });
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ application: "demo" });
   },
 );
 
@@ -601,7 +610,7 @@ test("token mode selects the issuing application without a session", async ({ cl
   const response = await cloud.api.request("/v1/deploy", {
     method: "POST",
     headers: {
-      ...releaseHeaders,
+      ...releaseHeaders(),
       Authorization: "Bearer " + token,
       "Content-Type": "application/javascript",
     },
@@ -609,12 +618,12 @@ test("token mode selects the issuing application without a session", async ({ cl
   });
 
   // Assert
-  expect(response.status).toBe(503);
-  expect(await response.json()).toEqual({
-    code: "PUBLICATION_UNAVAILABLE",
-    message: "The application is registered but publication is unavailable.",
-    statusCode: "SERVICE_UNAVAILABLE",
-    application,
+  expect(response.status).toBe(201);
+  expect(await response.json()).toMatchObject({
+    application: application.name,
+    revision: 1,
+    status: "applied",
+    url: application.url,
   });
 });
 
@@ -635,8 +644,8 @@ test.for(["", "/demo"])(
 
 test("first token for an existing app preserves the deployment identity", async ({ cloud }) => {
   // Arrange
-  const { application } =
-    await (await cloud.request("/demo/deploy?create=true", "POST")).json();
+  await cloud.request("/demo/deploy?create=true", "POST");
+  const application = await (await cloud.request("/demo")).json();
 
   // Act
   const response = await cloud.request("/demo/token", "POST");
@@ -1055,4 +1064,74 @@ test("deploy returns why the bundle was rejected", async () => {
 
   // Assert
   expect(await response.json()).toMatchObject({ detail: "Error: boom" });
+});
+
+test("reconcile confirms the saved deployment", async ({ cloud }) => {
+  // Arrange
+  await cloud.request("/demo/deploy?create=true", "POST");
+
+  // Act
+  const response = await cloud.request("/demo/reconcile", "POST");
+
+  // Assert
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({
+    application: "demo",
+    revision: 1,
+    status: "applied",
+  });
+});
+
+test.for([
+  { path: "/demo/reconcile", status: 409, code: "NOTHING_TO_RECONCILE" },
+  { path: "/other/reconcile", status: 404, code: "APPLICATION_NOT_FOUND" },
+])(
+  "reconcile of $path reports $code",
+  async ({ path, status, code }, { cloud }) => {
+    // Arrange
+    await cloud.request("/demo/token?create=true", "POST");
+
+    // Act
+    const response = await cloud.request(path, "POST");
+
+    // Assert
+    expect(response.status).toBe(status);
+    expect(await response.json()).toMatchObject({ code });
+  },
+);
+
+test("a repeated deploy with another bundle under the same key is refused", async ({ cloud }) => {
+  // Arrange
+  const headers = { ...deployHeaders };
+  await cloud.api.request(registrationUrl, {
+    method: "POST",
+    headers,
+    body: "export default {}",
+  });
+
+  // Act
+  const response = await cloud.api.request(registrationUrl, {
+    method: "POST",
+    headers,
+    body: "export default []",
+  });
+
+  // Assert
+  expect(response.status).toBe(409);
+  expect(await response.json()).toMatchObject({
+    code: "IDEMPOTENCY_KEY_CONFLICT",
+  });
+});
+
+test("deploys of different applications overlap without conflict", async ({ cloud }) => {
+  // Arrange
+  const paths = ["/demo/deploy?create=true", "/other/deploy?create=true"];
+
+  // Act
+  const responses = await Promise.all(
+    paths.map((path) => cloud.request(path, "POST")),
+  );
+
+  // Assert
+  expect(responses.map((response) => response.status)).toEqual([201, 201]);
 });

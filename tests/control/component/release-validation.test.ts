@@ -80,7 +80,7 @@ test.for(
     const result = await service.validate(identity, target);
 
     // Assert
-    expect(result).toEqual(outcome);
+    expect(result).toMatchObject(outcome);
     expect(releases.stored()).toEqual([{ status, error }]);
   },
 );
@@ -94,7 +94,7 @@ test("a validated release is not probed again", async ({ releases }) => {
     .validate(identity, target);
 
   // Assert
-  expect(result).toEqual({ kind: "passed" });
+  expect(result).toMatchObject({ kind: "passed" });
   expect(releases.probes).toHaveLength(1);
 });
 

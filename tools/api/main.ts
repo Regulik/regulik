@@ -62,6 +62,7 @@ async function startControl(root: string): Promise<ControlServer> {
   const api = await server(db, {
     artifactsDirectory: join(root, "control-artifacts"),
     gatewayUrl: "http://127.0.0.1:1",
+    routesDirectory: join(root, "control-routes"),
     initialDomains: {
       origin: new URL(origin).host,
       domain: "apps.example.com",

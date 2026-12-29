@@ -33,6 +33,7 @@ const test = base.extend<{
     const api = await server(db, {
       artifactsDirectory: unusedArtifacts,
       gatewayUrl: unusedGateway,
+      routesDirectory: "/dev/null/routes",
       initialDomains: {
         origin: new URL(origin).host,
         domain: "apps.example.com",
@@ -74,7 +75,7 @@ const test = base.extend<{
         }, { highWaterMark: 0 });
         const init = {
           method,
-          headers: { ...headers, ...releaseHeaders, "Content-Type": type },
+          headers: { ...headers, ...releaseHeaders(), "Content-Type": type },
           body,
           duplex: "half" as const,
         };

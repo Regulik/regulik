@@ -43,6 +43,7 @@
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.3",
     "hono-openapi": "1.7.0",
+    "p-retry": "9.0.0",
     "valibot": "1.6.0"
   }
 }

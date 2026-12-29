@@ -902,7 +902,8 @@ test.for(["operator", "token"])(
         type:headers.get("content-type"),bytes:[...new Uint8Array(await request.arrayBuffer())],
         redirect:request.redirect,
         date:headers.get("x-compatibility-date")}));
-      return Response.json({code:"PUBLICATION_UNAVAILABLE"},{status:503});
+      return Response.json({application:"demo",releaseId:"rel-12",revision:1,
+        status:"pending",url:"https://demo.apps.example.com"},{status:202});
     };
     await main({version:"0.0.0",commit:"test"});
   `,
@@ -922,7 +923,7 @@ test.for(["operator", "token"])(
       redirect: "error",
       date: "2026-12-16",
     });
-    expect(JSON.parse(result.stdout).code).toBe("PUBLICATION_UNAVAILABLE");
+    expect(JSON.parse(result.stdout).status).toBe("pending");
   },
 );
 
@@ -1206,17 +1207,11 @@ test("a duplicate host keeps the original JSON error", ({ config }) => {
   expect(JSON.parse(result.stderr)).toEqual({ error: "Host already exists" });
 });
 
-test("deploy shows registration without claiming publication", async ({ config }) => {
+test("a pending deployment is shown without claiming success", async ({ config }) => {
   // Arrange
   login(config);
   const file = join(config, "worker.js");
   await writeFile(file, "export default {};");
-  const application = {
-    ...demo,
-    status: "registered",
-    activeReleaseId: null,
-    revision: 0,
-  };
 
   // Act
   const result = runCli(
@@ -1226,21 +1221,44 @@ test("deploy shows registration without claiming publication", async ({ config }
     import { main } from "./apps/cli/src/main.ts";
     Deno.env.delete("TINY_CLOUD_DEPLOY_TOKEN");
     globalThis.fetch = async () => Response.json({
-      code:"PUBLICATION_UNAVAILABLE",
-      application:${JSON.stringify(application)}
-    },{status:503});
+      application:"demo", releaseId:"rel-12", revision:1, status:"pending",
+      url:"https://demo.apps.example.com"
+    },{status:202});
     await main({version:"0.0.0",commit:"test"});
   `,
   );
 
   // Assert
   expect(result.status).toBe(1);
-  expect(result.stdout).toBe("");
-  expect(result.stderr).toMatch(/○ demo +Registered/);
-  expect(result.stderr).toContain(demo.url);
-  expect(result.stderr).toContain("PUBLICATION_UNAVAILABLE");
-  expect(result.stderr).toContain("$ ruli app status demo");
-  expect(result.stderr).not.toContain("✓");
+  expect(result.stdout).toContain("awaiting confirmation");
+  expect(result.stdout).toContain("rel-12");
+  expect(result.stdout).not.toContain("✓");
+});
+
+test("an applied deployment succeeds", async ({ config }) => {
+  // Arrange
+  login(config);
+  const file = join(config, "worker.js");
+  await writeFile(file, "export default {};");
+
+  // Act
+  const result = runCli(
+    config,
+    ["deploy", "demo", file, "--create"],
+    `
+    import { main } from "./apps/cli/src/main.ts";
+    Deno.env.delete("TINY_CLOUD_DEPLOY_TOKEN");
+    globalThis.fetch = async () => Response.json({
+      application:"demo", releaseId:"rel-12", revision:1, status:"applied",
+      url:"https://demo.apps.example.com"
+    },{status:201});
+    await main({version:"0.0.0",commit:"test"});
+  `,
+  );
+
+  // Assert
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain("✓ Applied");
 });
 
 test("deploy identifies the profile that needs a session", async ({ config }) => {

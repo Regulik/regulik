@@ -1,4 +1,4 @@
-import type { ApplicationFailure, PublicationFailure } from "./application.ts";
+import type { ApplicationFailure } from "./application.ts";
 import type { ErrorDefinition } from "./http-status.ts";
 
 type StaticControlErrorKind =
@@ -6,6 +6,9 @@ type StaticControlErrorKind =
   | "unexpected_parameters"
   | "invalid_name"
   | "invalid_bundle"
+  | "publication_conflict"
+  | "publication_pending"
+  | "nothing_to_reconcile"
   | "invalid_compatibility_date"
   | "unsupported_compatibility_flags"
   | "unauthorized"
@@ -34,12 +37,10 @@ export type ValidationFailure = {
 
 export type ControlError =
   | StaticControlErrorKind
-  | PublicationFailure
   | ValidationFailure;
 
 export type ControlErrorKind =
   | StaticControlErrorKind
-  | PublicationFailure["kind"]
   | ValidationFailure["kind"];
 
 export const controlErrors = {
@@ -88,6 +89,22 @@ export const controlErrors = {
     message: "The release could not be validated. Retry the deployment.",
     statusCode: "SERVICE_UNAVAILABLE",
   },
+  nothing_to_reconcile: {
+    code: "NOTHING_TO_RECONCILE",
+    message: "This application has no deployment yet.",
+    statusCode: "CONFLICT",
+  },
+  publication_pending: {
+    code: "PUBLICATION_PENDING",
+    message:
+      "The previous deployment is not confirmed yet. Finish it with ruli app reconcile.",
+    statusCode: "CONFLICT",
+  },
+  publication_conflict: {
+    code: "PUBLICATION_CONFLICT",
+    message: "Another deployment of this application was published meanwhile.",
+    statusCode: "CONFLICT",
+  },
   invalid_name: {
     code: "INVALID_APPLICATION_NAME",
     message: "The application name is invalid or reserved.",
@@ -121,13 +138,12 @@ export const controlErrors = {
   },
   invalid_token_key: {
     code: "INVALID_IDEMPOTENCY_KEY",
-    message:
-      "Token issuance requires a UUID v7 Idempotency-Key. Update ruli if necessary.",
+    message: "Supply a UUID v7 Idempotency-Key. Update ruli if necessary.",
     statusCode: "BAD_REQUEST",
   },
   token_key_conflict: {
     code: "IDEMPOTENCY_KEY_CONFLICT",
-    message: "This key was used for another token request.",
+    message: "This key was used for another request.",
     statusCode: "CONFLICT",
   },
   creation_completed: {
@@ -220,11 +236,6 @@ export const controlErrors = {
     message: "An unexpected control plane error occurred.",
     statusCode: "INTERNAL_SERVER_ERROR",
   },
-  publication_unavailable: {
-    code: "PUBLICATION_UNAVAILABLE",
-    message: "The application is registered but publication is unavailable.",
-    statusCode: "SERVICE_UNAVAILABLE",
-  },
 } as const satisfies Record<ControlErrorKind, ErrorDefinition>;
 
 export type ControlErrorResponse =
@@ -232,8 +243,4 @@ export type ControlErrorResponse =
   | (
     & (typeof controlErrors)[ValidationFailure["kind"]]
     & Pick<ValidationFailure, "detail">
-  )
-  | (
-    & typeof controlErrors.publication_unavailable
-    & Pick<PublicationFailure, "application">
   );

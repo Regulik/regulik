@@ -97,8 +97,3 @@ export type ApplicationFailure = {
     | "generation_required"
     | "generation_conflict";
 };
-
-export type PublicationFailure = {
-  readonly kind: "publication_unavailable";
-  readonly application: ApplicationView;
-};

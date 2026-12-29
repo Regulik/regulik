@@ -1,11 +1,16 @@
 import type { RouteManifest } from "../../../../../packages/contracts/route-manifest.ts";
 import {
   candidateManifest,
+  type Release,
   type ReleaseIdentity,
   stateAfter,
   type ValidationOutcome,
 } from "../domain/release.ts";
 import type { CandidateValidator, ReleaseRepository } from "./ports.ts";
+
+export type ReleaseValidationResult =
+  | { readonly kind: "passed"; readonly release: Release }
+  | Exclude<ValidationOutcome, { kind: "passed" }>;
 
 export class ReleaseService {
   readonly #repository: ReleaseRepository;
@@ -21,9 +26,11 @@ export class ReleaseService {
   async validate(
     identity: ReleaseIdentity,
     target: { hostname: RouteManifest["hostname"]; revision: number },
-  ): Promise<ValidationOutcome> {
+  ): Promise<ReleaseValidationResult> {
     const release = this.#repository.findOrCreate(identity);
-    if (release.validation.status === "validated") return { kind: "passed" };
+    if (release.validation.status === "validated") {
+      return { kind: "passed", release };
+    }
 
     this.#repository.saveValidation(release.id, { status: "validating" });
 
@@ -36,8 +43,11 @@ export class ReleaseService {
     );
 
     // A concurrent request may have passed in the meantime.
-    return stored.validation.status === "validated"
-      ? { kind: "passed" }
-      : outcome;
+    if (stored.validation.status === "validated") {
+      return { kind: "passed", release: stored };
+    }
+
+    // A passed outcome is always stored as validated.
+    return outcome.kind === "passed" ? { kind: "unavailable" } : outcome;
   }
 }

@@ -11,6 +11,7 @@ import {
   resolver,
 } from "hono-openapi";
 import { failureDetail } from "../contracts/failure-detail.ts";
+import { deploymentResult } from "../contracts/deployment.ts";
 import { controlErrors } from "../contracts/control-error.ts";
 import { failure, json } from "./response.ts";
 
@@ -18,7 +19,7 @@ export const documentation: GenerateSpecOptions["documentation"] = {
   info: {
     title: "Regulik Control API",
     description:
-      "Operator sessions, applications and deployment credentials. Use HTTPS. Releases are validated but cannot yet be published.",
+      "Operator sessions, applications and deployment credentials. Use HTTPS. Deployments are validated, published and confirmed by the Gateway.",
     version: "0.0.0",
   },
   tags: [
@@ -120,23 +121,18 @@ const deploymentResponses = {
   ),
   ...error("unsupported_format"),
   ...error("internal-error"),
-  503: json(
-    v.union([
-      v.strictObject({
-        code: v.literal(controlErrors.publication_unavailable.code),
-        message: v.string(),
-        statusCode: v.literal(controlErrors.publication_unavailable.statusCode),
-        application,
-      }),
-      v.strictObject({
-        code: v.literal(controlErrors.validation_unavailable.code),
-        message: v.string(),
-        statusCode: v.literal(controlErrors.validation_unavailable.statusCode),
-        detail: v.exactOptional(failureDetail),
-      }),
-    ]),
-    "The release could not be validated, or it passed and cannot be published yet.",
+  200: json(deploymentResult, "The release had already been applied."),
+  201: json(deploymentResult, "The release has been applied."),
+  202: json(
+    deploymentResult,
+    "The route is published and awaits confirmation by the Gateway.",
   ),
+  ...error(
+    "publication_conflict",
+    "publication_pending",
+    "token_key_conflict",
+  ),
+  ...rejection("validation_unavailable"),
 };
 
 // JavaScript bundles are raw bytes outside Hono’s JSON and form validators.
@@ -285,12 +281,35 @@ export const deployApplication = describeRoute({
       "invalid_name",
       "invalid_hostname",
       "invalid-request",
+      "invalid_token_key",
       "invalid_compatibility_date",
       "unsupported_compatibility_flags",
     ),
     ...sessionErrors,
     ...error("not_found"),
     ...deploymentResponses,
+  },
+});
+
+export const reconcile = describeRoute({
+  operationId: "Deployments_reconcile",
+  summary: "Publish the saved deployment again and confirm it",
+  tags: ["Deployments"],
+  security: [{ OperatorSession: [] }],
+  responses: {
+    200: json(deploymentResult, "The release is applied."),
+    202: json(deploymentResult, "The Gateway has not confirmed it yet."),
+    ...error("invalid_name", "invalid-request", "invalid_token_key"),
+    ...sessionErrors,
+    ...error("not_found"),
+    ...error(
+      "nothing_to_reconcile",
+      "publication_conflict",
+      "publication_pending",
+      "token_key_conflict",
+    ),
+    ...rejection("health_check_failed"),
+    ...error("internal-error"),
   },
 });
 
@@ -347,6 +366,7 @@ export const deployWithToken = describeRoute({
     ...error(
       "unexpected_parameters",
       "invalid-request",
+      "invalid_token_key",
       "invalid_compatibility_date",
       "unsupported_compatibility_flags",
     ),

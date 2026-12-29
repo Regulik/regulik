@@ -291,49 +291,6 @@ test.for([
   },
 );
 
-test("publication failure renders the returned application and status command", () => {
-  // Arrange
-  const formatFailure = appFailure();
-  const error = {
-    code: "PUBLICATION_UNAVAILABLE",
-    application: draft,
-  };
-
-  // Act
-  const output = formatFailure(readFailure(error, 503), 503, terminal);
-
-  // Assert
-  expect(output.slice(1, -1)).toBe(
-    `  ○ playground                            Registered
-    https://playground.example.com
-
-  ✗ The application is registered but publication is unavailable.
-    PUBLICATION_UNAVAILABLE
-
-    $ ruli app status playground`,
-  );
-});
-
-test("publication failure without valid app metadata still uses the requested name", () => {
-  // Arrange
-  const formatFailure = appFailure("blog");
-  const error = {
-    code: "PUBLICATION_UNAVAILABLE",
-    application: { name: "\x1b[2J" },
-  };
-
-  // Act
-  const output = formatFailure(readFailure(error, 503), 503, terminal);
-
-  // Assert
-  expect(output.slice(1, -1)).toBe(
-    `  ✗ The application is registered but publication is unavailable.
-    PUBLICATION_UNAVAILABLE
-
-    $ ruli app status blog`,
-  );
-});
-
 test("a rejected deployment prints the detail below the error code", () => {
   // Arrange
   const formatFailure = appFailure("blog");

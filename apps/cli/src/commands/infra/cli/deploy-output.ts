@@ -1,4 +1,6 @@
 import type { BundleFailure } from "../../../deployments/service/bundle.ts";
+import type { DeploymentResult } from "../../../../../../packages/contracts/deployment.ts";
+import { toFailureDetail } from "../../../../../../packages/contracts/failure-detail.ts";
 import { maxBundleBytes } from "../../../../../../packages/contracts/bundle.ts";
 import { createUi, type Terminal } from "../../../shared/infra/cli/ui.ts";
 import { appFailure } from "./app-output.ts";
@@ -47,4 +49,24 @@ export function tokenDeployFailure(
   }
 
   return fallback(error, status, terminal);
+}
+
+export function formatDeployment(
+  deployment: DeploymentResult,
+  terminal: Terminal,
+): string {
+  const ui = createUi(terminal);
+  const detail = deployment.detail && toFailureDetail(deployment.detail);
+
+  return ui.page(
+    "  " + ui.bold(deployment.application) + "\n    " + ui.link(deployment.url),
+    deployment.status === "applied"
+      ? ui.success("Applied")
+      : ui.warning("Published, awaiting confirmation. Not yet a success.") +
+        (detail ? "\n    " + detail : ""),
+    ui.section("Deployment", {
+      Revision: deployment.revision,
+      Release: deployment.releaseId,
+    }),
+  );
 }

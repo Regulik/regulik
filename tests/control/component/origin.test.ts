@@ -26,6 +26,7 @@ const test = base.extend<{
     const api = await server(db, {
       artifactsDirectory: unusedArtifacts,
       gatewayUrl: unusedGateway,
+      routesDirectory: "/dev/null/routes",
       initialDomains: {
         origin: new URL(origin).host,
         domain: "apps.example.com",

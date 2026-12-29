@@ -13,6 +13,7 @@ const test = base.extend<{ api: Awaited<ReturnType<typeof server>> }>({
     const api = await server(db, {
       artifactsDirectory: unusedArtifacts,
       gatewayUrl: unusedGateway,
+      routesDirectory: "/dev/null/routes",
       initialDomains: {
         origin: new URL(origin).host,
         domain: "apps.example.com",

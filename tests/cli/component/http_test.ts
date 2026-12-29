@@ -18,6 +18,7 @@ import {
 } from "../../../packages/contracts/application.ts";
 
 const date = "2026-12-01";
+const deployKey = v.parse(operationKey, uuidv7());
 
 interface Received {
   url: string | undefined;
@@ -76,7 +77,7 @@ async function startControl(response = issued) {
   };
 }
 
-Deno.test("token deploy sends the original bytes and bearer credential", async () => {
+Deno.test("token deploy retries an invalid answer with the same key, bytes and credential", async () => {
   // Arrange
   await using control = await startControl();
   const bundle = new Uint8Array([0, 10, 13, 128, 255]);
@@ -86,12 +87,15 @@ Deno.test("token deploy sends the original bytes and bearer credential", async (
 
   // Act
   await assert.rejects(
-    client.deployWithToken(date, bundle),
+    client.deployWithToken(date, bundle, deployKey),
     /Unexpected deployment response/,
   );
 
   // Assert
-  assert.equal(control.requests.length, 1);
+  assert.deepEqual(
+    control.requests.map((req) => req.headers["idempotency-key"]),
+    [deployKey, deployKey],
+  );
   assert.partialDeepStrictEqual(control.requests[0], {
     url: "/v1/deploy",
     headers: {
@@ -115,7 +119,7 @@ Deno.test("operator deploy preserves the registration flag, cookie and bundle", 
 
   // Act
   await assert.rejects(
-    client.deploy(name, true, date, bundle),
+    client.deploy(name, true, date, bundle, deployKey),
     /Unexpected deployment response/,
   );
 
@@ -249,7 +253,7 @@ Deno.test("the second 5xx is returned with its error body", async () => {
       error: {
         code: signals.length === 1
           ? "AUTH_UNAVAILABLE"
-          : "PUBLICATION_UNAVAILABLE",
+          : "VALIDATION_UNAVAILABLE",
       },
     });
   });
@@ -258,7 +262,7 @@ Deno.test("the second 5xx is returned with its error body", async () => {
   assert.equal(signals.length, 2);
   assert.notEqual(signals[0], signals[1]);
   assert.equal(reply.response.status, 503);
-  assert.deepEqual(reply.error, { code: "PUBLICATION_UNAVAILABLE" });
+  assert.deepEqual(reply.error, { code: "VALIDATION_UNAVAILABLE" });
 });
 
 Deno.test("an exhausted timeout reports the timeout without sensitive details", async () => {

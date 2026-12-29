@@ -15,7 +15,13 @@ import { resolveDeployMode } from "../../../domain/deploy.ts";
 import { resolveRegistrationMode } from "../../../domain/registration.ts";
 import { controlClient } from "../../control-api/client.ts";
 import { appFailure } from "../app-output.ts";
-import { reportBundleFailure, tokenDeployFailure } from "../deploy-output.ts";
+import { newOperationKey } from "../operation-key.ts";
+import { failIfPending } from "../pending.ts";
+import {
+  formatDeployment,
+  reportBundleFailure,
+  tokenDeployFailure,
+} from "../deploy-output.ts";
 import { createOutput } from "../output.ts";
 import { resolveRegistration } from "../registration.ts";
 
@@ -79,11 +85,14 @@ function deployCommand(deps: Dependencies) {
             Authorization: "Bearer " + mode.token,
           });
 
-          return output.reportResponse(
-            await client.deployWithToken(date.output, bytes),
-            undefined,
-            tokenDeployFailure,
+          const reply = await client.deployWithToken(
+            date.output,
+            bytes,
+            newOperationKey(),
           );
+          output.reportResponse(reply, formatDeployment, tokenDeployFailure);
+
+          return failIfPending(reply);
         }
 
         const { client } = operatorContext(deps, options);
@@ -98,16 +107,15 @@ function deployCommand(deps: Dependencies) {
           return output.reportResponse(result.error, undefined, failure);
         }
 
-        output.reportResponse(
-          await client.deploy(
-            mode.name,
-            result.shouldCreateApp,
-            date.output,
-            bytes,
-          ),
-          undefined,
-          failure,
+        const reply = await client.deploy(
+          mode.name,
+          result.shouldCreateApp,
+          date.output,
+          bytes,
+          newOperationKey(),
         );
+        output.reportResponse(reply, formatDeployment, failure);
+        failIfPending(reply);
       } catch (error) {
         output.fail(
           error instanceof Error ? error.message : "Deployment failed",

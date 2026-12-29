@@ -13,6 +13,7 @@ test("an empty environment uses the service defaults", () => {
     DATABASE_PATH: "/var/lib/regulik/control.db",
     ARTIFACTS_PATH: "/var/lib/regulik/artifacts",
     GATEWAY_URL: "http://127.0.0.1:8081",
+    ROUTES_PATH: "/var/lib/regulik/routes",
     CREDENTIALS_DIRECTORY: "/run/credentials/regulik",
     PORT: 3000,
   });

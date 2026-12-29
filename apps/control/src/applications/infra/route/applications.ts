@@ -5,6 +5,7 @@ import { deployRoutes } from "./deploy.ts";
 import { createTokenRoute } from "./create-token.ts";
 import { rotateTokenRoute } from "./rotate-token.ts";
 import { readRoutes } from "./read.ts";
+import { reconcileRoute } from "./reconcile.ts";
 import {
   requireSession,
   type SessionGuard,
@@ -21,4 +22,5 @@ export function applicationRoutes(
   deployRoutes(authenticated, apps);
   createTokenRoute(api, apps);
   rotateTokenRoute(api, apps);
+  reconcileRoute(api, apps);
 }

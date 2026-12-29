@@ -10,12 +10,9 @@ import type {
 import { describe } from "../domain/application.ts";
 import { createToken } from "./create-token.ts";
 import { deploy } from "./deploy.ts";
-import type {
-  ArtifactStore,
-  ReleaseValidation,
-  Upload,
-} from "./submit-release.ts";
 import { deployWithToken } from "./deploy-with-token.ts";
+import { reconcile } from "./reconcile.ts";
+import type { Pipeline, Upload } from "./submit-release.ts";
 import type { ApplicationsDomainSource } from "./registration.ts";
 import type { ApplicationRepository } from "./repository.ts";
 import { rotateToken } from "./rotate-token.ts";
@@ -24,19 +21,16 @@ import { digest } from "./token.ts";
 export class ApplicationService {
   readonly #repository: ApplicationRepository;
   readonly #domains: ApplicationsDomainSource;
-  readonly #artifacts: ArtifactStore;
-  readonly #releases: ReleaseValidation;
+  readonly #pipeline: Pipeline;
 
   constructor(
     repository: ApplicationRepository,
     domains: ApplicationsDomainSource,
-    artifacts: ArtifactStore,
-    releases: ReleaseValidation,
+    pipeline: Pipeline,
   ) {
     this.#repository = repository;
     this.#domains = domains;
-    this.#artifacts = artifacts;
-    this.#releases = releases;
+    this.#pipeline = pipeline;
   }
 
   get(name: ApplicationName): ApplicationView | undefined {
@@ -69,8 +63,7 @@ export class ApplicationService {
     return deploy(
       this.#repository,
       this.#domains,
-      this.#artifacts,
-      this.#releases,
+      this.#pipeline,
       name,
       allowCreate,
       session,
@@ -84,12 +77,18 @@ export class ApplicationService {
     upload: Upload,
   ): ReturnType<typeof deployWithToken> {
     return deployWithToken(
-      this.#artifacts,
-      this.#releases,
+      this.#pipeline,
       application,
       credential,
       upload,
     );
+  }
+
+  reconcile(
+    name: ApplicationName,
+    key: OperationKey,
+  ): ReturnType<typeof reconcile> {
+    return reconcile(this.#repository, this.#pipeline.publication, name, key);
   }
 
   createToken(

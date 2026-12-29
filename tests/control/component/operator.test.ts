@@ -13,6 +13,7 @@ import {
 import {
   createApplicationRepository,
   createArtifactService,
+  createPublicationService,
   createReleaseService,
 } from "../../../apps/control/src/composition.ts";
 import { ApplicationService } from "../../../apps/control/src/applications/service/application-service.ts";
@@ -35,6 +36,7 @@ test("a bootstrapped operator can issue a token after restart", async () => {
     },
     artifactsDirectory: unusedArtifacts,
     gatewayUrl: unusedGateway,
+    routesDirectory: "/dev/null/routes",
     secret: randomBytes(48).toString("hex"),
     bootstrap: () => account,
   };
@@ -95,6 +97,7 @@ test.for([null, "user"])(
     const api = await server(db, {
       artifactsDirectory: unusedArtifacts,
       gatewayUrl: unusedGateway,
+      routesDirectory: "/dev/null/routes",
       initialDomains: {
         origin: new URL(origin).host,
         domain: "apps.example.com",
@@ -146,6 +149,7 @@ test.for([
   const startup = server(db, {
     artifactsDirectory: unusedArtifacts,
     gatewayUrl: unusedGateway,
+    routesDirectory: "/dev/null/routes",
     initialDomains: { origin, domain: "apps.example.com" },
     secret: randomBytes(48).toString("hex"),
     bootstrap() {
@@ -166,8 +170,15 @@ test("changing the application domain cannot repurpose a registered hostname", a
   new ApplicationService(
     createApplicationRepository(db),
     domain("old.example.com"),
-    createArtifactService(db, unusedArtifacts),
-    createReleaseService(db, unusedGateway),
+    {
+      artifacts: createArtifactService(db, unusedArtifacts),
+      releases: createReleaseService(db, unusedGateway),
+      publication: createPublicationService(
+        db,
+        "/dev/null/routes",
+        unusedGateway,
+      ),
+    },
   ).createToken(
     v.parse(applicationName, "demo"),
     true,
@@ -178,6 +189,7 @@ test("changing the application domain cannot repurpose a registered hostname", a
   const startup = server(db, {
     artifactsDirectory: unusedArtifacts,
     gatewayUrl: unusedGateway,
+    routesDirectory: "/dev/null/routes",
     initialDomains: {
       origin: "demo.old.example.com",
       domain: "apps.example.com",

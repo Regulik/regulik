@@ -331,6 +331,17 @@ type Application = {
   tokenGeneration: Generation;
   createdAt: string;
 };
+type Deployment = {
+  application: string;
+  releaseId: string;
+  revision: number;
+  status: 'applied' | 'pending';
+  url: string;
+  /**
+   * Why the deployment failed. May contain text produced by the bundle.
+   */
+  detail?: string;
+};
 type TokenIssued = {
   application: Application;
   /**
@@ -473,6 +484,10 @@ type DeploymentsDeployWithTokenData = {
   body: Blob | File;
   headers: {
     /**
+     * Generate one UUID v7 per operation. Reuse it only for an identical retry.
+     */
+    'Idempotency-Key': string;
+    /**
      * Supported dates range from 2021-11-01 to 2026-12-16.
      */
     'X-Compatibility-Date': string;
@@ -487,10 +502,10 @@ type DeploymentsDeployWithTokenData = {
 };
 type DeploymentsDeployWithTokenErrors = {
   /**
-   * Token deployments cannot specify an application or query parameters. The request is invalid. Supply a supported date in X-Compatibility-Date. Update ruli if necessary. Compatibility flags are not supported.
+   * Token deployments cannot specify an application or query parameters. The request is invalid. Supply a UUID v7 Idempotency-Key. Update ruli if necessary. Supply a supported date in X-Compatibility-Date. Update ruli if necessary. Compatibility flags are not supported.
    */
   400: {
-    code: 'UNEXPECTED_PARAMETERS' | 'INVALID_REQUEST' | 'INVALID_COMPATIBILITY_DATE' | 'UNSUPPORTED_COMPATIBILITY_FLAGS';
+    code: 'UNEXPECTED_PARAMETERS' | 'INVALID_REQUEST' | 'INVALID_IDEMPOTENCY_KEY' | 'INVALID_COMPATIBILITY_DATE' | 'UNSUPPORTED_COMPATIBILITY_FLAGS';
     message: string;
     statusCode: 'BAD_REQUEST';
   };
@@ -501,6 +516,14 @@ type DeploymentsDeployWithTokenErrors = {
     code: 'UNAUTHORIZED';
     message: string;
     statusCode: 'UNAUTHORIZED';
+  };
+  /**
+   * Another deployment of this application was published meanwhile. The previous deployment is not confirmed yet. Finish it with ruli app reconcile. This key was used for another request.
+   */
+  409: {
+    code: 'PUBLICATION_CONFLICT' | 'PUBLICATION_PENDING' | 'IDEMPOTENCY_KEY_CONFLICT';
+    message: string;
+    statusCode: 'CONFLICT';
   };
   /**
    * The request body is too large.
@@ -539,14 +562,9 @@ type DeploymentsDeployWithTokenErrors = {
     statusCode: 'INTERNAL_SERVER_ERROR';
   };
   /**
-   * The release could not be validated, or it passed and cannot be published yet.
+   * The release could not be validated. Retry the deployment.
    */
   503: {
-    code: 'PUBLICATION_UNAVAILABLE';
-    message: string;
-    statusCode: 'SERVICE_UNAVAILABLE';
-    application: Application;
-  } | {
     code: 'VALIDATION_UNAVAILABLE';
     message: string;
     statusCode: 'SERVICE_UNAVAILABLE';
@@ -557,12 +575,31 @@ type DeploymentsDeployWithTokenErrors = {
   };
 };
 type DeploymentsDeployWithTokenError = DeploymentsDeployWithTokenErrors[keyof DeploymentsDeployWithTokenErrors];
+type DeploymentsDeployWithTokenResponses = {
+  /**
+   * The release had already been applied.
+   */
+  200: Deployment;
+  /**
+   * The release has been applied.
+   */
+  201: Deployment;
+  /**
+   * The route is published and awaits confirmation by the Gateway.
+   */
+  202: Deployment;
+};
+type DeploymentsDeployWithTokenResponse = DeploymentsDeployWithTokenResponses[keyof DeploymentsDeployWithTokenResponses];
 type DeploymentsDeployApplicationData = {
   /**
    * Raw JavaScript ESM bundle, 1 to 1,000,000 bytes.
    */
   body: Blob | File;
   headers: {
+    /**
+     * Generate one UUID v7 per operation. Reuse it only for an identical retry.
+     */
+    'Idempotency-Key': string;
     /**
      * Supported dates range from 2021-11-01 to 2026-12-16.
      */
@@ -585,10 +622,10 @@ type DeploymentsDeployApplicationData = {
 };
 type DeploymentsDeployApplicationErrors = {
   /**
-   * The application name is invalid or reserved. The application name and domain do not form a valid route hostname. The request is invalid. Supply a supported date in X-Compatibility-Date. Update ruli if necessary. Compatibility flags are not supported.
+   * The application name is invalid or reserved. The application name and domain do not form a valid route hostname. The request is invalid. Supply a UUID v7 Idempotency-Key. Update ruli if necessary. Supply a supported date in X-Compatibility-Date. Update ruli if necessary. Compatibility flags are not supported.
    */
   400: {
-    code: 'INVALID_APPLICATION_NAME' | 'INVALID_HOSTNAME' | 'INVALID_REQUEST' | 'INVALID_COMPATIBILITY_DATE' | 'UNSUPPORTED_COMPATIBILITY_FLAGS';
+    code: 'INVALID_APPLICATION_NAME' | 'INVALID_HOSTNAME' | 'INVALID_REQUEST' | 'INVALID_IDEMPOTENCY_KEY' | 'INVALID_COMPATIBILITY_DATE' | 'UNSUPPORTED_COMPATIBILITY_FLAGS';
     message: string;
     statusCode: 'BAD_REQUEST';
   };
@@ -617,6 +654,14 @@ type DeploymentsDeployApplicationErrors = {
     statusCode: 'NOT_FOUND';
   };
   /**
+   * Another deployment of this application was published meanwhile. The previous deployment is not confirmed yet. Finish it with ruli app reconcile. This key was used for another request.
+   */
+  409: {
+    code: 'PUBLICATION_CONFLICT' | 'PUBLICATION_PENDING' | 'IDEMPOTENCY_KEY_CONFLICT';
+    message: string;
+    statusCode: 'CONFLICT';
+  };
+  /**
    * The request body is too large.
    */
   413: {
@@ -653,14 +698,9 @@ type DeploymentsDeployApplicationErrors = {
     statusCode: 'INTERNAL_SERVER_ERROR';
   };
   /**
-   * The release could not be validated, or it passed and cannot be published yet.
+   * The release could not be validated. Retry the deployment.
    */
   503: {
-    code: 'PUBLICATION_UNAVAILABLE';
-    message: string;
-    statusCode: 'SERVICE_UNAVAILABLE';
-    application: Application;
-  } | {
     code: 'VALIDATION_UNAVAILABLE';
     message: string;
     statusCode: 'SERVICE_UNAVAILABLE';
@@ -671,6 +711,21 @@ type DeploymentsDeployApplicationErrors = {
   };
 };
 type DeploymentsDeployApplicationError = DeploymentsDeployApplicationErrors[keyof DeploymentsDeployApplicationErrors];
+type DeploymentsDeployApplicationResponses = {
+  /**
+   * The release had already been applied.
+   */
+  200: Deployment;
+  /**
+   * The release has been applied.
+   */
+  201: Deployment;
+  /**
+   * The route is published and awaits confirmation by the Gateway.
+   */
+  202: Deployment;
+};
+type DeploymentsDeployApplicationResponse = DeploymentsDeployApplicationResponses[keyof DeploymentsDeployApplicationResponses];
 type TokensCreateTokenData = {
   body?: never;
   headers: {
@@ -692,7 +747,7 @@ type TokensCreateTokenData = {
 };
 type TokensCreateTokenErrors = {
   /**
-   * The application name is invalid or reserved. The application name and domain do not form a valid route hostname. The request is invalid. Token issuance requires a UUID v7 Idempotency-Key. Update ruli if necessary.
+   * The application name is invalid or reserved. The application name and domain do not form a valid route hostname. The request is invalid. Supply a UUID v7 Idempotency-Key. Update ruli if necessary.
    */
   400: {
     code: 'INVALID_APPLICATION_NAME' | 'INVALID_HOSTNAME' | 'INVALID_REQUEST' | 'INVALID_IDEMPOTENCY_KEY';
@@ -724,7 +779,7 @@ type TokensCreateTokenErrors = {
     statusCode: 'NOT_FOUND';
   };
   /**
-   * A deploy token already exists. Rotate it to issue a new one. This request already created a token. The secret cannot be recovered. Rotate it if a new token is needed. This key was used for another token request.
+   * A deploy token already exists. Rotate it to issue a new one. This request already created a token. The secret cannot be recovered. Rotate it if a new token is needed. This key was used for another request.
    */
   409: {
     code: 'TOKEN_EXISTS' | 'TOKEN_ALREADY_CREATED' | 'IDEMPOTENCY_KEY_CONFLICT';
@@ -768,7 +823,7 @@ type TokensRotateTokenData = {
 };
 type TokensRotateTokenErrors = {
   /**
-   * The application name is invalid or reserved. Token issuance requires a UUID v7 Idempotency-Key. Update ruli if necessary. Supply X-Token-Generation from app status. Update ruli if necessary.
+   * The application name is invalid or reserved. Supply a UUID v7 Idempotency-Key. Update ruli if necessary. Supply X-Token-Generation from app status. Update ruli if necessary.
    */
   400: {
     code: 'INVALID_APPLICATION_NAME' | 'INVALID_IDEMPOTENCY_KEY' | 'TOKEN_GENERATION_REQUIRED';
@@ -800,7 +855,7 @@ type TokensRotateTokenErrors = {
     statusCode: 'NOT_FOUND';
   };
   /**
-   * Create the first deploy token before rotation. This rotation already completed. The secret cannot be recovered. Rotate again only if a new token is needed. Token generation changed. Check app status before rotating again. This key was used for another token request.
+   * Create the first deploy token before rotation. This rotation already completed. The secret cannot be recovered. Rotate again only if a new token is needed. Token generation changed. Check app status before rotating again. This key was used for another request.
    */
   409: {
     code: 'TOKEN_MISSING' | 'TOKEN_ALREADY_ROTATED' | 'TOKEN_GENERATION_CONFLICT' | 'IDEMPOTENCY_KEY_CONFLICT';
@@ -824,6 +879,94 @@ type TokensRotateTokenResponses = {
   200: TokenIssued;
 };
 type TokensRotateTokenResponse = TokensRotateTokenResponses[keyof TokensRotateTokenResponses];
+type DeploymentsReconcileData = {
+  body?: never;
+  headers: {
+    /**
+     * Generate one UUID v7 per operation. Reuse it only for an identical retry.
+     */
+    'Idempotency-Key': string;
+  };
+  path: {
+    name: string;
+  };
+  query?: never;
+  url: '/v1/apps/{name}/reconcile';
+};
+type DeploymentsReconcileErrors = {
+  /**
+   * The application name is invalid or reserved. The request is invalid. Supply a UUID v7 Idempotency-Key. Update ruli if necessary.
+   */
+  400: {
+    code: 'INVALID_APPLICATION_NAME' | 'INVALID_REQUEST' | 'INVALID_IDEMPOTENCY_KEY';
+    message: string;
+    statusCode: 'BAD_REQUEST';
+  };
+  /**
+   * Authentication is missing or invalid.
+   */
+  401: {
+    code: 'UNAUTHORIZED';
+    message: string;
+    statusCode: 'UNAUTHORIZED';
+  };
+  /**
+   * Access is denied.
+   */
+  403: {
+    code: 'FORBIDDEN';
+    message: string;
+    statusCode: 'FORBIDDEN';
+  };
+  /**
+   * No application is registered with this name.
+   */
+  404: {
+    code: 'APPLICATION_NOT_FOUND';
+    message: string;
+    statusCode: 'NOT_FOUND';
+  };
+  /**
+   * This application has no deployment yet. Another deployment of this application was published meanwhile. The previous deployment is not confirmed yet. Finish it with ruli app reconcile. This key was used for another request.
+   */
+  409: {
+    code: 'NOTHING_TO_RECONCILE' | 'PUBLICATION_CONFLICT' | 'PUBLICATION_PENDING' | 'IDEMPOTENCY_KEY_CONFLICT';
+    message: string;
+    statusCode: 'CONFLICT';
+  };
+  /**
+   * Error in your bundle: /_platform/health did not return a 2xx response. Fix the code and deploy again.
+   */
+  422: {
+    code: 'HEALTH_CHECK_FAILED';
+    message: string;
+    statusCode: 'UNPROCESSABLE_ENTITY';
+    /**
+     * Why the deployment failed. May contain text produced by the bundle.
+     */
+    detail?: string;
+  };
+  /**
+   * An unexpected control plane error occurred.
+   */
+  500: {
+    code: 'INTERNAL_ERROR';
+    message: string;
+    statusCode: 'INTERNAL_SERVER_ERROR';
+  };
+};
+type DeploymentsReconcileError = DeploymentsReconcileErrors[keyof DeploymentsReconcileErrors];
+type DeploymentsReconcileResponses = {
+  /**
+   * The release is applied.
+   */
+  200: Deployment;
+  /**
+   * The Gateway has not confirmed it yet.
+   */
+  202: Deployment;
+};
+type DeploymentsReconcileResponse = DeploymentsReconcileResponses[keyof DeploymentsReconcileResponses];
 type InstallationGetInstallationData = {
   body?: never;
   path?: never;
@@ -1242,11 +1385,11 @@ export declare const applicationsGetApplication: <ThrowOnError extends boolean =
 /**
  * Submit an ESM bundle for the token's application
  */
-export declare const deploymentsDeployWithToken: <ThrowOnError extends boolean = false>(options: Options<DeploymentsDeployWithTokenData, ThrowOnError>) => RequestResult<unknown, DeploymentsDeployWithTokenErrors, ThrowOnError>;
+export declare const deploymentsDeployWithToken: <ThrowOnError extends boolean = false>(options: Options<DeploymentsDeployWithTokenData, ThrowOnError>) => RequestResult<DeploymentsDeployWithTokenResponses, DeploymentsDeployWithTokenErrors, ThrowOnError>;
 /**
  * Submit an ESM bundle as an operator
  */
-export declare const deploymentsDeployApplication: <ThrowOnError extends boolean = false>(options: Options<DeploymentsDeployApplicationData, ThrowOnError>) => RequestResult<unknown, DeploymentsDeployApplicationErrors, ThrowOnError>;
+export declare const deploymentsDeployApplication: <ThrowOnError extends boolean = false>(options: Options<DeploymentsDeployApplicationData, ThrowOnError>) => RequestResult<DeploymentsDeployApplicationResponses, DeploymentsDeployApplicationErrors, ThrowOnError>;
 /**
  * Issue the first deploy token
  */
@@ -1255,6 +1398,10 @@ export declare const tokensCreateToken: <ThrowOnError extends boolean = false>(o
  * Replace the token and revoke the previous credential
  */
 export declare const tokensRotateToken: <ThrowOnError extends boolean = false>(options: Options<TokensRotateTokenData, ThrowOnError>) => RequestResult<TokensRotateTokenResponses, TokensRotateTokenErrors, ThrowOnError>;
+/**
+ * Publish the saved deployment again and confirm it
+ */
+export declare const deploymentsReconcile: <ThrowOnError extends boolean = false>(options: Options<DeploymentsReconcileData, ThrowOnError>) => RequestResult<DeploymentsReconcileResponses, DeploymentsReconcileErrors, ThrowOnError>;
 /**
  * Get installation addresses, domain readiness and revision
  */
@@ -1275,4 +1422,4 @@ export declare const sessionsSignOut: <ThrowOnError extends boolean = false>(opt
  * Inspect the current operator session
  */
 export declare const sessionsGetSession: <ThrowOnError extends boolean = false>(options?: Options<SessionsGetSessionData, ThrowOnError>) => RequestResult<SessionsGetSessionResponses, SessionsGetSessionErrors, ThrowOnError>;
-export type { Application, ApplicationsGetApplicationData, ApplicationsGetApplicationError, ApplicationsGetApplicationErrors, ApplicationsGetApplicationResponse, ApplicationsGetApplicationResponses, ApplicationsListApplicationsData, ApplicationsListApplicationsError, ApplicationsListApplicationsErrors, ApplicationsListApplicationsResponse, ApplicationsListApplicationsResponses, ClientOptions, Credentials, DeploymentsDeployApplicationData, DeploymentsDeployApplicationError, DeploymentsDeployApplicationErrors, DeploymentsDeployWithTokenData, DeploymentsDeployWithTokenError, DeploymentsDeployWithTokenErrors, Generation, HealthData, HealthError, HealthErrors, HealthResponse, HealthResponses, InstallationGetInstallationData, InstallationGetInstallationError, InstallationGetInstallationErrors, InstallationGetInstallationResponse, InstallationGetInstallationResponses, InstallationUpdateInstallationData, InstallationUpdateInstallationError, InstallationUpdateInstallationErrors, InstallationUpdateInstallationResponse, InstallationUpdateInstallationResponses, Options, PrimaryDomain, SessionsGetSessionData, SessionsGetSessionError, SessionsGetSessionErrors, SessionsGetSessionResponse, SessionsGetSessionResponses, SessionsSignInData, SessionsSignInError, SessionsSignInErrors, SessionsSignInResponse, SessionsSignInResponses, SessionsSignOutData, SessionsSignOutError, SessionsSignOutErrors, SessionsSignOutResponse, SessionsSignOutResponses, TokenIssued, TokensCreateTokenData, TokensCreateTokenError, TokensCreateTokenErrors, TokensCreateTokenResponse, TokensCreateTokenResponses, TokensRotateTokenData, TokensRotateTokenError, TokensRotateTokenErrors, TokensRotateTokenResponse, TokensRotateTokenResponses };
+export type { Application, ApplicationsGetApplicationData, ApplicationsGetApplicationError, ApplicationsGetApplicationErrors, ApplicationsGetApplicationResponse, ApplicationsGetApplicationResponses, ApplicationsListApplicationsData, ApplicationsListApplicationsError, ApplicationsListApplicationsErrors, ApplicationsListApplicationsResponse, ApplicationsListApplicationsResponses, ClientOptions, Credentials, Deployment, DeploymentsDeployApplicationData, DeploymentsDeployApplicationError, DeploymentsDeployApplicationErrors, DeploymentsDeployApplicationResponse, DeploymentsDeployApplicationResponses, DeploymentsDeployWithTokenData, DeploymentsDeployWithTokenError, DeploymentsDeployWithTokenErrors, DeploymentsDeployWithTokenResponse, DeploymentsDeployWithTokenResponses, DeploymentsReconcileData, DeploymentsReconcileError, DeploymentsReconcileErrors, DeploymentsReconcileResponse, DeploymentsReconcileResponses, Generation, HealthData, HealthError, HealthErrors, HealthResponse, HealthResponses, InstallationGetInstallationData, InstallationGetInstallationError, InstallationGetInstallationErrors, InstallationGetInstallationResponse, InstallationGetInstallationResponses, InstallationUpdateInstallationData, InstallationUpdateInstallationError, InstallationUpdateInstallationErrors, InstallationUpdateInstallationResponse, InstallationUpdateInstallationResponses, Options, PrimaryDomain, SessionsGetSessionData, SessionsGetSessionError, SessionsGetSessionErrors, SessionsGetSessionResponse, SessionsGetSessionResponses, SessionsSignInData, SessionsSignInError, SessionsSignInErrors, SessionsSignInResponse, SessionsSignInResponses, SessionsSignOutData, SessionsSignOutError, SessionsSignOutErrors, SessionsSignOutResponse, SessionsSignOutResponses, TokenIssued, TokensCreateTokenData, TokensCreateTokenError, TokensCreateTokenErrors, TokensCreateTokenResponse, TokensCreateTokenResponses, TokensRotateTokenData, TokensRotateTokenError, TokensRotateTokenErrors, TokensRotateTokenResponse, TokensRotateTokenResponses };

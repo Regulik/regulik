@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, lt } from "drizzle-orm";
 import * as v from "valibot";
 import type {
   Application,
@@ -93,6 +93,21 @@ export class SqliteApplicationRepository implements ApplicationRepository {
       ),
       tokenHash: v.parse(tokenHash, row.tokenHash),
     };
+  }
+
+  // A late confirmation of an older revision must not win.
+  activate(
+    applicationId: Application["id"],
+    releaseId: NonNullable<Application["activeReleaseId"]>,
+    revision: Application["revision"],
+  ): void {
+    this.#db.update(applications)
+      .set({ activeReleaseId: releaseId, revision })
+      .where(and(
+        eq(applications.id, applicationId),
+        lt(applications.revision, revision),
+      ))
+      .run();
   }
 
   transaction<T>(

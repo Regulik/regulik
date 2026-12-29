@@ -15,6 +15,7 @@ export async function documentationApp(): Promise<Hono> {
     // Documentation requests never store a bundle.
     artifactsDirectory: "/dev/null/artifacts",
     gatewayUrl: "http://127.0.0.1:1",
+    routesDirectory: "/dev/null/routes",
     initialDomains: {
       origin: "control.example.com",
       domain: "apps.example.com",

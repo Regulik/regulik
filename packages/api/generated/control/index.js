@@ -684,6 +684,18 @@ const tokensRotateToken = (options) => (options.client ?? client).post({
 	...options
 });
 /**
+* Publish the saved deployment again and confirm it
+*/
+const deploymentsReconcile = (options) => (options.client ?? client).post({
+	security: [{
+		in: "cookie",
+		name: "__Secure-better-auth.session_token",
+		type: "apiKey"
+	}],
+	url: "/v1/apps/{name}/reconcile",
+	...options
+});
+/**
 * Get installation addresses, domain readiness and revision
 */
 const installationGetInstallation = (options) => (options?.client ?? client).get({
@@ -746,4 +758,4 @@ const sessionsGetSession = (options) => (options?.client ?? client).get({
 	url: "/api/auth/get-session",
 	...options
 });
-export { applicationsGetApplication, applicationsListApplications, deploymentsDeployApplication, deploymentsDeployWithToken, health, installationGetInstallation, installationUpdateInstallation, sessionsGetSession, sessionsSignIn, sessionsSignOut, tokensCreateToken, tokensRotateToken };
+export { applicationsGetApplication, applicationsListApplications, deploymentsDeployApplication, deploymentsDeployWithToken, deploymentsReconcile, health, installationGetInstallation, installationUpdateInstallation, sessionsGetSession, sessionsSignIn, sessionsSignOut, tokensCreateToken, tokensRotateToken };

@@ -28,6 +28,7 @@ const test = base.extend<{
       await server(db, {
         artifactsDirectory: artifacts.path,
         gatewayUrl: unusedGateway,
+        routesDirectory: "/dev/null/routes",
         initialDomains: {
           origin: new URL(origin).host,
           domain: "apps.example.com",
@@ -123,7 +124,7 @@ test.for(
       headers: {
         ...(publicDeploy ? { Authorization: "Bearer " + token } : session),
         ...(deploy
-          ? { ...releaseHeaders, "Content-Type": "application/javascript" }
+          ? { ...releaseHeaders(), "Content-Type": "application/javascript" }
           : {}),
         ...(path.includes("/token")
           ? { "Idempotency-Key": randomUUIDv7() }
@@ -170,7 +171,7 @@ test.for(["/v1/apps/{name}/deploy", "/v1/deploy"].flatMap((path) => [
   async ({ path, size, status }, { api, session }) => {
     // Arrange
     const headers = new Headers({
-      ...releaseHeaders,
+      ...releaseHeaders(),
       "Content-Type": "application/javascript",
     });
     if (path === "/v1/deploy") {

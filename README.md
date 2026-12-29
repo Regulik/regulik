@@ -116,3 +116,15 @@ With this configuration:
 `/var/lib/regulik/artifacts`. Bundles are read-only and never replaced.
 `GATEWAY_URL`, the internal Gateway API that validates releases, defaults to
 `http://127.0.0.1:8081`. The Gateway must read the same artifacts directory.
+`ROUTES_PATH`, where Control publishes route manifests, defaults to
+`/var/lib/regulik/routes`. The Gateway must read it too.
+
+A deployment answers 201 once the Gateway confirms it, 200 if the release was
+already applied, and 202 while confirmation is missing. At startup Control retries pending
+publications, up to five times over half a minute while the Gateway does not
+answer; `ruli app reconcile <name>` does it on demand.
+
+Deploy and reconcile require a UUID v7 `Idempotency-Key`; reuse it only to retry
+the same request. A deployment answers 409 if another one of the same
+application was published while it was being prepared, or while the previous one
+is still unconfirmed.

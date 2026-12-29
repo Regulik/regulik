@@ -1,11 +1,11 @@
 import {
+  readDeployment,
   readInstallation,
   readList,
   readLogin,
   readLogout,
   readStatus,
   readToken,
-  rejectDeployment,
 } from "./responses.ts";
 // @ts-types="../../../../../../packages/api/generated/control/index.d.ts"
 import * as sdk from "../../../../../../packages/api/generated/control/index.js";
@@ -122,33 +122,56 @@ function controlClient(baseUrl: string, headers: Record<string, string> = {}) {
           },
         }), tokenDecoder(name, generation)),
 
-    deploy: (
+    // One key covers the request and its automatic retry.
+    reconcile: async (name: ApplicationName, key: OperationKey) =>
+      (await requestWithRetryResult((signal) =>
+        sdk.deploymentsReconcile({
+          ...options,
+          signal,
+          path: { name },
+          headers: { ...headers, "Idempotency-Key": key },
+        }), readDeployment)).reply,
+
+    deploy: async (
       name: ApplicationName,
       create: boolean,
       compatibilityDate: string,
       bytes: Uint8Array<ArrayBuffer>,
+      key: OperationKey,
     ) =>
-      request((signal) =>
-        sdk.deploymentsDeployApplication({
-          ...options,
-          signal,
-          path: { name },
-          query: registration(create),
-          headers: { ...headers, "X-Compatibility-Date": compatibilityDate },
-          body: new Blob([bytes]),
-        }), rejectDeployment),
+      (await requestWithRetryResult(
+        (signal) =>
+          sdk.deploymentsDeployApplication({
+            ...options,
+            signal,
+            path: { name },
+            query: registration(create),
+            headers: {
+              ...headers,
+              "Idempotency-Key": key,
+              "X-Compatibility-Date": compatibilityDate,
+            },
+            body: new Blob([bytes]),
+          }),
+        readDeployment,
+      )).reply,
 
-    deployWithToken: (
+    deployWithToken: async (
       compatibilityDate: string,
       bytes: Uint8Array<ArrayBuffer>,
+      key: OperationKey,
     ) =>
-      request((signal) =>
+      (await requestWithRetryResult((signal) =>
         sdk.deploymentsDeployWithToken({
           ...options,
           signal,
-          headers: { ...headers, "X-Compatibility-Date": compatibilityDate },
+          headers: {
+            ...headers,
+            "Idempotency-Key": key,
+            "X-Compatibility-Date": compatibilityDate,
+          },
           body: new Blob([bytes]),
-        }), rejectDeployment),
+        }), readDeployment)).reply,
   };
 }
 

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Regulik Control API
-  description: Operator sessions, applications and deployment credentials. Use HTTPS. Releases are validated but cannot yet be published.
+  description: Operator sessions, applications and deployment credentials. Use HTTPS. Deployments are validated, published and confirmed by the Gateway.
   version: 0.0.0
 tags:
   - name: Health
@@ -85,6 +85,39 @@ components:
         - revision
         - tokenGeneration
         - createdAt
+      additionalProperties: false
+    Deployment:
+      type: object
+      properties:
+        application:
+          type: string
+          pattern: ^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$
+        releaseId:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,128}$
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        status:
+          enum:
+            - applied
+            - pending
+          type: string
+        url:
+          type: string
+          format: uri
+        detail:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Why the deployment failed. May contain text produced by the bundle.
+      required:
+        - application
+        - releaseId
+        - revision
+        - status
+        - url
       additionalProperties: false
     TokenIssued:
       type: object
@@ -367,8 +400,26 @@ paths:
       security:
         - DeployToken: []
       responses:
+        "200":
+          description: The release had already been applied.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deployment"
+        "201":
+          description: The release has been applied.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deployment"
+        "202":
+          description: The route is published and awaits confirmation by the Gateway.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deployment"
         "400":
-          description: Token deployments cannot specify an application or query parameters. The request is invalid. Supply a supported date in X-Compatibility-Date. Update ruli if necessary. Compatibility flags are not supported.
+          description: Token deployments cannot specify an application or query parameters. The request is invalid. Supply a UUID v7 Idempotency-Key. Update ruli if necessary. Supply a supported date in X-Compatibility-Date. Update ruli if necessary. Compatibility flags are not supported.
           content:
             application/json:
               schema:
@@ -378,6 +429,7 @@ paths:
                     enum:
                       - UNEXPECTED_PARAMETERS
                       - INVALID_REQUEST
+                      - INVALID_IDEMPOTENCY_KEY
                       - INVALID_COMPATIBILITY_DATE
                       - UNSUPPORTED_COMPATIBILITY_FLAGS
                     type: string
@@ -405,6 +457,28 @@ paths:
                     type: string
                   statusCode:
                     const: UNAUTHORIZED
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "409":
+          description: Another deployment of this application was published meanwhile. The previous deployment is not confirmed yet. Finish it with ruli app reconcile. This key was used for another request.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - PUBLICATION_CONFLICT
+                      - PUBLICATION_PENDING
+                      - IDEMPOTENCY_KEY_CONFLICT
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: CONFLICT
                 required:
                   - code
                   - message
@@ -499,46 +573,38 @@ paths:
                   - statusCode
                 additionalProperties: false
         "503":
-          description: The release could not be validated, or it passed and cannot be published yet.
+          description: The release could not be validated. Retry the deployment.
           content:
             application/json:
               schema:
-                anyOf:
-                  - type: object
-                    properties:
-                      code:
-                        const: PUBLICATION_UNAVAILABLE
-                      message:
-                        type: string
-                      statusCode:
-                        const: SERVICE_UNAVAILABLE
-                      application:
-                        $ref: "#/components/schemas/Application"
-                    required:
-                      - code
-                      - message
-                      - statusCode
-                      - application
-                    additionalProperties: false
-                  - type: object
-                    properties:
-                      code:
-                        const: VALIDATION_UNAVAILABLE
-                      message:
-                        type: string
-                      statusCode:
-                        const: SERVICE_UNAVAILABLE
-                      detail:
-                        type: string
-                        minLength: 1
-                        maxLength: 500
-                        description: Why the deployment failed. May contain text produced by the bundle.
-                    required:
-                      - code
-                      - message
-                      - statusCode
-                    additionalProperties: false
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - VALIDATION_UNAVAILABLE
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: SERVICE_UNAVAILABLE
+                  detail:
+                    type: string
+                    minLength: 1
+                    maxLength: 500
+                    description: Why the deployment failed. May contain text produced by the bundle.
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
       parameters:
+        - in: header
+          name: Idempotency-Key
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+          required: true
+          description: Generate one UUID v7 per operation. Reuse it only for an identical retry.
         - in: header
           name: X-Compatibility-Date
           schema:
@@ -570,8 +636,26 @@ paths:
       security:
         - OperatorSession: []
       responses:
+        "200":
+          description: The release had already been applied.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deployment"
+        "201":
+          description: The release has been applied.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deployment"
+        "202":
+          description: The route is published and awaits confirmation by the Gateway.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deployment"
         "400":
-          description: The application name is invalid or reserved. The application name and domain do not form a valid route hostname. The request is invalid. Supply a supported date in X-Compatibility-Date. Update ruli if necessary. Compatibility flags are not supported.
+          description: The application name is invalid or reserved. The application name and domain do not form a valid route hostname. The request is invalid. Supply a UUID v7 Idempotency-Key. Update ruli if necessary. Supply a supported date in X-Compatibility-Date. Update ruli if necessary. Compatibility flags are not supported.
           content:
             application/json:
               schema:
@@ -582,6 +666,7 @@ paths:
                       - INVALID_APPLICATION_NAME
                       - INVALID_HOSTNAME
                       - INVALID_REQUEST
+                      - INVALID_IDEMPOTENCY_KEY
                       - INVALID_COMPATIBILITY_DATE
                       - UNSUPPORTED_COMPATIBILITY_FLAGS
                     type: string
@@ -654,6 +739,28 @@ paths:
                   - message
                   - statusCode
                 additionalProperties: false
+        "409":
+          description: Another deployment of this application was published meanwhile. The previous deployment is not confirmed yet. Finish it with ruli app reconcile. This key was used for another request.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - PUBLICATION_CONFLICT
+                      - PUBLICATION_PENDING
+                      - IDEMPOTENCY_KEY_CONFLICT
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: CONFLICT
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
         "413":
           description: The request body is too large.
           content:
@@ -743,45 +850,30 @@ paths:
                   - statusCode
                 additionalProperties: false
         "503":
-          description: The release could not be validated, or it passed and cannot be published yet.
+          description: The release could not be validated. Retry the deployment.
           content:
             application/json:
               schema:
-                anyOf:
-                  - type: object
-                    properties:
-                      code:
-                        const: PUBLICATION_UNAVAILABLE
-                      message:
-                        type: string
-                      statusCode:
-                        const: SERVICE_UNAVAILABLE
-                      application:
-                        $ref: "#/components/schemas/Application"
-                    required:
-                      - code
-                      - message
-                      - statusCode
-                      - application
-                    additionalProperties: false
-                  - type: object
-                    properties:
-                      code:
-                        const: VALIDATION_UNAVAILABLE
-                      message:
-                        type: string
-                      statusCode:
-                        const: SERVICE_UNAVAILABLE
-                      detail:
-                        type: string
-                        minLength: 1
-                        maxLength: 500
-                        description: Why the deployment failed. May contain text produced by the bundle.
-                    required:
-                      - code
-                      - message
-                      - statusCode
-                    additionalProperties: false
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - VALIDATION_UNAVAILABLE
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: SERVICE_UNAVAILABLE
+                  detail:
+                    type: string
+                    minLength: 1
+                    maxLength: 500
+                    description: Why the deployment failed. May contain text produced by the bundle.
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
       parameters:
         - in: path
           name: name
@@ -794,6 +886,13 @@ paths:
           schema:
             type: boolean
           description: Provide at most once. Only true permits registration.
+        - in: header
+          name: Idempotency-Key
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+          required: true
+          description: Generate one UUID v7 per operation. Reuse it only for an identical retry.
         - in: header
           name: X-Compatibility-Date
           schema:
@@ -823,7 +922,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TokenIssued"
         "400":
-          description: The application name is invalid or reserved. The application name and domain do not form a valid route hostname. The request is invalid. Token issuance requires a UUID v7 Idempotency-Key. Update ruli if necessary.
+          description: The application name is invalid or reserved. The application name and domain do not form a valid route hostname. The request is invalid. Supply a UUID v7 Idempotency-Key. Update ruli if necessary.
           content:
             application/json:
               schema:
@@ -906,7 +1005,7 @@ paths:
                   - statusCode
                 additionalProperties: false
         "409":
-          description: A deploy token already exists. Rotate it to issue a new one. This request already created a token. The secret cannot be recovered. Rotate it if a new token is needed. This key was used for another token request.
+          description: A deploy token already exists. Rotate it to issue a new one. This request already created a token. The secret cannot be recovered. Rotate it if a new token is needed. This key was used for another request.
           content:
             application/json:
               schema:
@@ -982,7 +1081,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TokenIssued"
         "400":
-          description: The application name is invalid or reserved. Token issuance requires a UUID v7 Idempotency-Key. Update ruli if necessary. Supply X-Token-Generation from app status. Update ruli if necessary.
+          description: The application name is invalid or reserved. Supply a UUID v7 Idempotency-Key. Update ruli if necessary. Supply X-Token-Generation from app status. Update ruli if necessary.
           content:
             application/json:
               schema:
@@ -1064,7 +1163,7 @@ paths:
                   - statusCode
                 additionalProperties: false
         "409":
-          description: Create the first deploy token before rotation. This rotation already completed. The secret cannot be recovered. Rotate again only if a new token is needed. Token generation changed. Check app status before rotating again. This key was used for another token request.
+          description: Create the first deploy token before rotation. This rotation already completed. The secret cannot be recovered. Rotate again only if a new token is needed. Token generation changed. Check app status before rotating again. This key was used for another request.
           content:
             application/json:
               schema:
@@ -1128,6 +1227,191 @@ paths:
             maximum: 9007199254740991
           required: true
           description: Use tokenGeneration from application status. Preserve it across retries.
+  /v1/apps/{name}/reconcile:
+    post:
+      operationId: Deployments_reconcile
+      summary: Publish the saved deployment again and confirm it
+      tags:
+        - Deployments
+      security:
+        - OperatorSession: []
+      responses:
+        "200":
+          description: The release is applied.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deployment"
+        "202":
+          description: The Gateway has not confirmed it yet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deployment"
+        "400":
+          description: The application name is invalid or reserved. The request is invalid. Supply a UUID v7 Idempotency-Key. Update ruli if necessary.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INVALID_APPLICATION_NAME
+                      - INVALID_REQUEST
+                      - INVALID_IDEMPOTENCY_KEY
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: BAD_REQUEST
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "401":
+          description: Authentication is missing or invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - UNAUTHORIZED
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNAUTHORIZED
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "403":
+          description: Access is denied.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - FORBIDDEN
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: FORBIDDEN
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "404":
+          description: No application is registered with this name.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - APPLICATION_NOT_FOUND
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: NOT_FOUND
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "409":
+          description: This application has no deployment yet. Another deployment of this application was published meanwhile. The previous deployment is not confirmed yet. Finish it with ruli app reconcile. This key was used for another request.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - NOTHING_TO_RECONCILE
+                      - PUBLICATION_CONFLICT
+                      - PUBLICATION_PENDING
+                      - IDEMPOTENCY_KEY_CONFLICT
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: CONFLICT
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "422":
+          description: "Error in your bundle: /_platform/health did not return a 2xx response. Fix the code and deploy again."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - HEALTH_CHECK_FAILED
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: UNPROCESSABLE_ENTITY
+                  detail:
+                    type: string
+                    minLength: 1
+                    maxLength: 500
+                    description: Why the deployment failed. May contain text produced by the bundle.
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+        "500":
+          description: An unexpected control plane error occurred.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    enum:
+                      - INTERNAL_ERROR
+                    type: string
+                  message:
+                    type: string
+                  statusCode:
+                    const: INTERNAL_SERVER_ERROR
+                required:
+                  - code
+                  - message
+                  - statusCode
+                additionalProperties: false
+      parameters:
+        - in: path
+          name: name
+          schema:
+            type: string
+            pattern: ^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$
+          required: true
+        - in: header
+          name: Idempotency-Key
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+          required: true
+          description: Generate one UUID v7 per operation. Reuse it only for an identical retry.
   /v1/installation:
     get:
       operationId: Installation_getInstallation

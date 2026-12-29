@@ -3,6 +3,7 @@ import type { SessionEnv } from "../../../shared/infra/route/session.ts";
 import type { Hono } from "hono";
 import { errorResponse } from "../../../shared/infra/route/error-response.ts";
 import type { ApplicationService } from "../../service/application-service.ts";
+import { deploymentResponse } from "./deployment-response.ts";
 import {
   applicationParam,
   createQuery,
@@ -24,20 +25,23 @@ export function deployRoutes(
     releaseHeaders,
     receiveBundle,
     async (c) => {
-      const failure = await apps.deployWithToken(
-        c.get("deployApplication"),
+      const application = c.get("deployApplication");
+      const result = await apps.deployWithToken(
+        application,
         c.get("deployCredential"),
         {
           artifact: c.get("artifact"),
           compatibilityDate: c.req.valid("header")["X-Compatibility-Date"],
+          key: c.req.valid("header")["Idempotency-Key"],
         },
       );
-      if (failure) return errorResponse(failure.error);
+      if ("error" in result) return errorResponse(result.error);
 
-      return errorResponse({
-        kind: "publication_unavailable",
-        application: c.get("deployApplication"),
-      });
+      return deploymentResponse(
+        application,
+        result,
+        result.changed ? 201 : 200,
+      );
     },
   );
 
@@ -57,14 +61,16 @@ export function deployRoutes(
         {
           artifact: c.get("artifact"),
           compatibilityDate: c.req.valid("header")["X-Compatibility-Date"],
+          key: c.req.valid("header")["Idempotency-Key"],
         },
       );
       if ("error" in result) return errorResponse(result.error);
 
-      return errorResponse({
-        kind: "publication_unavailable",
-        application: result.application,
-      });
+      return deploymentResponse(
+        result.application,
+        result,
+        result.changed ? 201 : 200,
+      );
     },
   );
 }

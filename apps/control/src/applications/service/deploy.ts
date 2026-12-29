@@ -1,10 +1,5 @@
 import type { SessionCheck } from "../../shared/service/session.ts";
-import {
-  type ArtifactStore,
-  type ReleaseValidation,
-  submitRelease,
-  type Upload,
-} from "./submit-release.ts";
+import { type Pipeline, submitRelease, type Upload } from "./submit-release.ts";
 import type { ApplicationName } from "../../../../../packages/contracts/application.ts";
 import { describe } from "../domain/application.ts";
 import {
@@ -17,8 +12,7 @@ import type { ApplicationRepository } from "./repository.ts";
 async function deploy(
   repository: ApplicationRepository,
   domains: ApplicationsDomainSource,
-  artifacts: ArtifactStore,
-  releases: ReleaseValidation,
+  pipeline: Pipeline,
   name: ApplicationName,
   allowCreate: boolean,
   session: SessionCheck,
@@ -32,16 +26,17 @@ async function deploy(
 
     return { application: describe(result.application) };
   });
-  if ("error" in registered) return registered;
+  if ("error" in registered) return { error: registered.error };
 
-  const failure = await submitRelease(
-    artifacts,
-    releases,
+  const submission = await submitRelease(
+    pipeline,
     registered.application,
     upload,
+    session,
   );
+  if ("error" in submission) return submission;
 
-  return failure ?? registered;
+  return { application: registered.application, ...submission };
 }
 
 export { deploy };

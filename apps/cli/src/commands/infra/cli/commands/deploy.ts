@@ -1,4 +1,9 @@
 import { Command as CliCommand } from "jsr:@cliffy/command@1.3.1";
+import * as v from "valibot";
+import {
+  compatibilityDate,
+  latestCompatibilityDate,
+} from "../../../../../../../packages/contracts/route-manifest.ts";
 import {
   checkPositional,
   type Dependencies,
@@ -30,6 +35,11 @@ function deployCommand(deps: Dependencies) {
       "--create",
       "Register a missing application without prompting in operator mode.",
     )
+    .option(
+      "--compatibility-date <date:string>",
+      "Workers runtime compatibility date. Defaults to " +
+        latestCompatibilityDate + ".",
+    )
     .example("Operator session", "ruli deploy demo ./dist/worker.js --create")
     .example("Deploy token", "ruli deploy ./dist/worker.js")
     .action(async (options, nameOrFile?: string, file?: string) => {
@@ -57,6 +67,12 @@ function deployCommand(deps: Dependencies) {
         );
       }
 
+      const date = v.safeParse(
+        compatibilityDate,
+        options.compatibilityDate ?? latestCompatibilityDate,
+      );
+      if (!date.success) return output.fail("Unsupported compatibility date");
+
       try {
         if (mode.kind === "token") {
           const client = controlClient(mode.base, {
@@ -64,7 +80,7 @@ function deployCommand(deps: Dependencies) {
           });
 
           return output.reportResponse(
-            await client.deployWithToken(bytes),
+            await client.deployWithToken(date.output, bytes),
             undefined,
             tokenDeployFailure,
           );
@@ -83,7 +99,12 @@ function deployCommand(deps: Dependencies) {
         }
 
         output.reportResponse(
-          await client.deploy(mode.name, result.shouldCreateApp, bytes),
+          await client.deploy(
+            mode.name,
+            result.shouldCreateApp,
+            date.output,
+            bytes,
+          ),
           undefined,
           failure,
         );

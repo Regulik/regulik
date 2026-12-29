@@ -125,6 +125,7 @@ function controlClient(baseUrl: string, headers: Record<string, string> = {}) {
     deploy: (
       name: ApplicationName,
       create: boolean,
+      compatibilityDate: string,
       bytes: Uint8Array<ArrayBuffer>,
     ) =>
       request((signal) =>
@@ -133,14 +134,19 @@ function controlClient(baseUrl: string, headers: Record<string, string> = {}) {
           signal,
           path: { name },
           query: registration(create),
+          headers: { ...headers, "X-Compatibility-Date": compatibilityDate },
           body: new Blob([bytes]),
         }), rejectDeployment),
 
-    deployWithToken: (bytes: Uint8Array<ArrayBuffer>) =>
+    deployWithToken: (
+      compatibilityDate: string,
+      bytes: Uint8Array<ArrayBuffer>,
+    ) =>
       request((signal) =>
         sdk.deploymentsDeployWithToken({
           ...options,
           signal,
+          headers: { ...headers, "X-Compatibility-Date": compatibilityDate },
           body: new Blob([bytes]),
         }), rejectDeployment),
   };

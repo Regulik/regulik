@@ -33,28 +33,34 @@ export type Revision = v.InferOutput<typeof revision>;
 export const initialRevision = v.parse(revision, 0);
 
 const earliestDate = "2021-11-01";
-const latestDate = "2026-12-16";
+export const latestCompatibilityDate = "2026-12-16";
+
+export const compatibilityDate = v.pipe(
+  v.string(),
+  v.isoDate(),
+  v.description(
+    `Supported dates range from ${earliestDate} to ${latestCompatibilityDate}.`,
+  ),
+  v.minValue(earliestDate),
+  v.maxValue(latestCompatibilityDate),
+  v.check((date) => new Date(date).toJSON()?.slice(0, 10) === date),
+);
+
+export const artifactHash = v.pipe(
+  v.string(),
+  v.regex(/^[0-9a-f]{64}$/),
+  v.brand("ArtifactHash"),
+);
+
+export type ArtifactHash = v.InferOutput<typeof artifactHash>;
 
 export const routeManifest = v.strictObject({
   schemaVersion: v.literal(1),
   applicationId: v.pipe(id, v.brand("ApplicationId")),
   hostname,
   releaseId: v.pipe(id, v.brand("ReleaseId")),
-  artifactHash: v.pipe(
-    v.string(),
-    v.regex(/^[0-9a-f]{64}$/),
-    v.brand("ArtifactHash"),
-  ),
-  compatibilityDate: v.pipe(
-    v.string(),
-    v.isoDate(),
-    v.description(
-      `Supported dates range from ${earliestDate} to ${latestDate}.`,
-    ),
-    v.minValue(earliestDate),
-    v.maxValue(latestDate),
-    v.check((date) => new Date(date).toJSON()?.slice(0, 10) === date),
-  ),
+  artifactHash,
+  compatibilityDate,
   compatibilityFlags: v.pipe(v.array(v.string()), v.maxLength(0)),
   revision: v.pipe(revisionNumber, v.minValue(1), v.brand("Revision")),
 });

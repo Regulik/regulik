@@ -264,7 +264,13 @@ export const deployApplication = describeRoute({
   requestBody: bundleBody,
   security: [{ OperatorSession: [] }],
   responses: {
-    ...error("invalid_name", "invalid_hostname", "invalid-request"),
+    ...error(
+      "invalid_name",
+      "invalid_hostname",
+      "invalid-request",
+      "invalid_compatibility_date",
+      "unsupported_compatibility_flags",
+    ),
     ...sessionErrors,
     ...error("not_found"),
     ...deploymentResponses,
@@ -321,7 +327,12 @@ export const deployWithToken = describeRoute({
   requestBody: bundleBody,
   security: [{ DeployToken: [] }],
   responses: {
-    ...error("unexpected_parameters", "invalid-request"),
+    ...error(
+      "unexpected_parameters",
+      "invalid-request",
+      "invalid_compatibility_date",
+      "unsupported_compatibility_flags",
+    ),
     ...error("unauthorized"),
     ...deploymentResponses,
   },

@@ -4,6 +4,7 @@ import {
   originUrl,
 } from "../../../apps/control/src/shared/domain/origin.ts";
 import { domain } from "../support/domain.ts";
+import { releaseHeaders } from "../support/release.ts";
 import { randomUUIDv7 } from "node:crypto";
 import { mkdtempDisposable } from "node:fs/promises";
 import { Hono } from "hono";
@@ -54,6 +55,7 @@ function setup(path: string, domains = domain("apps.example.com")) {
           ? {}
           : { "X-Token-Generation": generation }),
         "Content-Type": "application/javascript",
+        ...releaseHeaders,
       },
       ...(path.includes("/deploy") ? { body: "export default {}" } : {}),
     });
@@ -361,6 +363,7 @@ test("deploy token cannot list applications", async ({ cloud }) => {
 
 const registrationUrl = "/v1/apps/demo/deploy?create=true";
 const deployHeaders = {
+  ...releaseHeaders,
   Cookie: "session=test",
   Origin: controlOrigin,
   "Content-Type": "application/javascript",
@@ -463,6 +466,62 @@ test("deploy accepts exactly 1,000,000 bytes for registration", async ({ cloud }
   expect(cloud.apps.list()).toHaveLength(1);
 });
 
+test.for([
+  {
+    header: "X-Compatibility-Date",
+    value: "2026-02-30",
+    code: "INVALID_COMPATIBILITY_DATE",
+  },
+  {
+    header: "X-Compatibility-Date",
+    value: "2099-01-01",
+    code: "INVALID_COMPATIBILITY_DATE",
+  },
+  {
+    header: "X-Compatibility-Flags",
+    value: "nodejs_compat",
+    code: "UNSUPPORTED_COMPATIBILITY_FLAGS",
+  },
+])(
+  "rejects $header=$value before registration",
+  async ({ header, value, code }, { cloud }) => {
+    // Arrange
+    const headers = { ...deployHeaders, [header]: value };
+
+    // Act
+    const response = await cloud.api.request(registrationUrl, {
+      method: "POST",
+      headers,
+      body: "export default {}",
+    });
+
+    // Assert
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code });
+    expect(cloud.apps.list()).toEqual([]);
+  },
+);
+
+test("rejects a deploy without a compatibility date", async ({ cloud }) => {
+  // Arrange
+  const headers = new Headers(deployHeaders);
+  headers.delete("X-Compatibility-Date");
+
+  // Act
+  const response = await cloud.api.request(registrationUrl, {
+    method: "POST",
+    headers,
+    body: "export default {}",
+  });
+
+  // Assert
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({
+    code: "INVALID_COMPATIBILITY_DATE",
+  });
+  expect(cloud.apps.list()).toEqual([]);
+});
+
 test.for(["Application/JavaScript", "application/javascript ; charset=utf-8"])(
   "deploy accepts Content-Type %s",
   async (contentType, { cloud }) => {
@@ -522,6 +581,7 @@ test("token mode selects the issuing application without a session", async ({ cl
   const response = await cloud.api.request("/v1/deploy", {
     method: "POST",
     headers: {
+      ...releaseHeaders,
       Authorization: "Bearer " + token,
       "Content-Type": "application/javascript",
     },

@@ -17,6 +17,8 @@ import {
   tokenGeneration,
 } from "../../../packages/contracts/application.ts";
 
+const date = "2026-12-01";
+
 interface Received {
   url: string | undefined;
   headers: IncomingHttpHeaders;
@@ -84,7 +86,7 @@ Deno.test("token deploy sends the original bytes and bearer credential", async (
 
   // Act
   await assert.rejects(
-    client.deployWithToken(bundle),
+    client.deployWithToken(date, bundle),
     /Unexpected deployment response/,
   );
 
@@ -95,6 +97,7 @@ Deno.test("token deploy sends the original bytes and bearer credential", async (
     headers: {
       authorization: "Bearer test-only",
       "content-type": "application/javascript",
+      "x-compatibility-date": date,
     },
     body: bundle,
   });
@@ -112,7 +115,7 @@ Deno.test("operator deploy preserves the registration flag, cookie and bundle", 
 
   // Act
   await assert.rejects(
-    client.deploy(name, true, bundle),
+    client.deploy(name, true, date, bundle),
     /Unexpected deployment response/,
   );
 
@@ -123,6 +126,7 @@ Deno.test("operator deploy preserves the registration flag, cookie and bundle", 
       cookie: "session=test",
       origin: control.origin,
       "content-type": "application/javascript",
+      "x-compatibility-date": date,
     },
     body: bundle,
   });

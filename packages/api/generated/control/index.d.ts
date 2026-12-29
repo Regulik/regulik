@@ -471,16 +471,26 @@ type DeploymentsDeployWithTokenData = {
    * Raw JavaScript ESM bundle, 1 to 1,000,000 bytes.
    */
   body: Blob | File;
+  headers: {
+    /**
+     * Supported dates range from 2021-11-01 to 2026-12-16.
+     */
+    'X-Compatibility-Date': string;
+    /**
+     * No flags are supported yet. Omit or leave empty.
+     */
+    'X-Compatibility-Flags'?: string;
+  };
   path?: never;
   query?: never;
   url: '/v1/deploy';
 };
 type DeploymentsDeployWithTokenErrors = {
   /**
-   * Token deployments cannot specify an application or query parameters. The request is invalid.
+   * Token deployments cannot specify an application or query parameters. The request is invalid. Supply a supported date in X-Compatibility-Date. Update ruli if necessary. Compatibility flags are not supported.
    */
   400: {
-    code: 'UNEXPECTED_PARAMETERS' | 'INVALID_REQUEST';
+    code: 'UNEXPECTED_PARAMETERS' | 'INVALID_REQUEST' | 'INVALID_COMPATIBILITY_DATE' | 'UNSUPPORTED_COMPATIBILITY_FLAGS';
     message: string;
     statusCode: 'BAD_REQUEST';
   };
@@ -540,6 +550,16 @@ type DeploymentsDeployApplicationData = {
    * Raw JavaScript ESM bundle, 1 to 1,000,000 bytes.
    */
   body: Blob | File;
+  headers: {
+    /**
+     * Supported dates range from 2021-11-01 to 2026-12-16.
+     */
+    'X-Compatibility-Date': string;
+    /**
+     * No flags are supported yet. Omit or leave empty.
+     */
+    'X-Compatibility-Flags'?: string;
+  };
   path: {
     name: string;
   };
@@ -553,10 +573,10 @@ type DeploymentsDeployApplicationData = {
 };
 type DeploymentsDeployApplicationErrors = {
   /**
-   * The application name is invalid or reserved. The application name and domain do not form a valid route hostname. The request is invalid.
+   * The application name is invalid or reserved. The application name and domain do not form a valid route hostname. The request is invalid. Supply a supported date in X-Compatibility-Date. Update ruli if necessary. Compatibility flags are not supported.
    */
   400: {
-    code: 'INVALID_APPLICATION_NAME' | 'INVALID_HOSTNAME' | 'INVALID_REQUEST';
+    code: 'INVALID_APPLICATION_NAME' | 'INVALID_HOSTNAME' | 'INVALID_REQUEST' | 'INVALID_COMPATIBILITY_DATE' | 'UNSUPPORTED_COMPATIBILITY_FLAGS';
     message: string;
     statusCode: 'BAD_REQUEST';
   };

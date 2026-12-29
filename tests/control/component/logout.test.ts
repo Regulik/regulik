@@ -3,6 +3,8 @@ import { expect, test as base } from "vitest";
 import { server } from "../../../apps/control/src/server.ts";
 import { openDatabase } from "../../../apps/control/src/shared/infra/persistence/database.ts";
 
+import { releaseHeaders } from "../support/release.ts";
+
 const origin = "https://deploy.example.com";
 
 let loginIp = 0;
@@ -69,7 +71,7 @@ const test = base.extend<{
         }, { highWaterMark: 0 });
         const init = {
           method,
-          headers: { ...headers, "Content-Type": type },
+          headers: { ...headers, ...releaseHeaders, "Content-Type": type },
           body,
           duplex: "half" as const,
         };

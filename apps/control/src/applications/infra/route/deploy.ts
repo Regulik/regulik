@@ -8,8 +8,9 @@ import {
   createQuery,
 } from "./middleware/application-name.ts";
 import { authenticate } from "./middleware/authenticate.ts";
-import { validateBundleSize } from "./middleware/bundle.ts";
+import { receiveBundle } from "./middleware/bundle.ts";
 import { requireContentType } from "./middleware/content-type.ts";
+import { releaseHeaders } from "./middleware/release-parameters.ts";
 
 export function deployRoutes(
   api: Hono<SessionEnv>,
@@ -20,7 +21,8 @@ export function deployRoutes(
     docs.deployWithToken,
     authenticate(apps),
     requireContentType("application/javascript"),
-    validateBundleSize,
+    releaseHeaders,
+    receiveBundle,
     (c) => {
       return errorResponse({
         kind: "publication_unavailable",
@@ -35,7 +37,8 @@ export function deployRoutes(
     applicationParam,
     createQuery,
     requireContentType("application/javascript"),
-    validateBundleSize,
+    releaseHeaders,
+    receiveBundle,
     (c) => {
       const result = apps.deploy(
         c.req.valid("param").name,

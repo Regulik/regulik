@@ -368,7 +368,7 @@ paths:
         - DeployToken: []
       responses:
         "400":
-          description: Token deployments cannot specify an application or query parameters. The request is invalid.
+          description: Token deployments cannot specify an application or query parameters. The request is invalid. Supply a supported date in X-Compatibility-Date. Update ruli if necessary. Compatibility flags are not supported.
           content:
             application/json:
               schema:
@@ -378,6 +378,8 @@ paths:
                     enum:
                       - UNEXPECTED_PARAMETERS
                       - INVALID_REQUEST
+                      - INVALID_COMPATIBILITY_DATE
+                      - UNSUPPORTED_COMPATIBILITY_FLAGS
                     type: string
                   message:
                     type: string
@@ -509,6 +511,20 @@ paths:
                   - statusCode
                   - application
                 additionalProperties: false
+      parameters:
+        - in: header
+          name: X-Compatibility-Date
+          schema:
+            type: string
+            format: date
+          required: true
+          description: Supported dates range from 2021-11-01 to 2026-12-16.
+        - in: header
+          name: X-Compatibility-Flags
+          schema:
+            type: string
+            maxLength: 0
+          description: No flags are supported yet. Omit or leave empty.
   /v1/apps/{name}/deploy:
     post:
       operationId: Deployments_deployApplication
@@ -528,7 +544,7 @@ paths:
         - OperatorSession: []
       responses:
         "400":
-          description: The application name is invalid or reserved. The application name and domain do not form a valid route hostname. The request is invalid.
+          description: The application name is invalid or reserved. The application name and domain do not form a valid route hostname. The request is invalid. Supply a supported date in X-Compatibility-Date. Update ruli if necessary. Compatibility flags are not supported.
           content:
             application/json:
               schema:
@@ -539,6 +555,8 @@ paths:
                       - INVALID_APPLICATION_NAME
                       - INVALID_HOSTNAME
                       - INVALID_REQUEST
+                      - INVALID_COMPATIBILITY_DATE
+                      - UNSUPPORTED_COMPATIBILITY_FLAGS
                     type: string
                   message:
                     type: string
@@ -722,6 +740,19 @@ paths:
           schema:
             type: boolean
           description: Provide at most once. Only true permits registration.
+        - in: header
+          name: X-Compatibility-Date
+          schema:
+            type: string
+            format: date
+          required: true
+          description: Supported dates range from 2021-11-01 to 2026-12-16.
+        - in: header
+          name: X-Compatibility-Flags
+          schema:
+            type: string
+            maxLength: 0
+          description: No flags are supported yet. Omit or leave empty.
   /v1/apps/{name}/token:
     post:
       operationId: Tokens_createToken

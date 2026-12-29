@@ -6,6 +6,8 @@ type StaticControlErrorKind =
   | "unexpected_parameters"
   | "invalid_name"
   | "invalid_bundle"
+  | "invalid_compatibility_date"
+  | "unsupported_compatibility_flags"
   | "unauthorized"
   | "forbidden"
   | "endpoint-not-found"
@@ -38,6 +40,17 @@ export const controlErrors = {
     code: "INVALID_BUNDLE",
     message: "The deployment bundle must not be empty.",
     statusCode: "UNPROCESSABLE_ENTITY",
+  },
+  invalid_compatibility_date: {
+    code: "INVALID_COMPATIBILITY_DATE",
+    message:
+      "Supply a supported date in X-Compatibility-Date. Update ruli if necessary.",
+    statusCode: "BAD_REQUEST",
+  },
+  unsupported_compatibility_flags: {
+    code: "UNSUPPORTED_COMPATIBILITY_FLAGS",
+    message: "Compatibility flags are not supported.",
+    statusCode: "BAD_REQUEST",
   },
   invalid_name: {
     code: "INVALID_APPLICATION_NAME",

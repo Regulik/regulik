@@ -9,10 +9,13 @@ import { randomUUIDv7 } from "node:crypto";
 import { mkdtempDisposable } from "node:fs/promises";
 import { Hono } from "hono";
 import { expect, test as base } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { createApplicationRepository } from "../../../apps/control/src/composition.ts";
+import {
+  createApplicationRepository,
+  createArtifactService,
+} from "../../../apps/control/src/composition.ts";
 import { openDatabase } from "../../../apps/control/src/shared/infra/persistence/database.ts";
 import { ApplicationService } from "../../../apps/control/src/applications/service/application-service.ts";
 import { applicationRoutes } from "../../../apps/control/src/applications/infra/route/applications.ts";
@@ -27,7 +30,12 @@ function fromApi(application: { createdAt: string }) {
 function setup(path: string, domains = domain("apps.example.com")) {
   const db = openDatabase(path);
   const repository = createApplicationRepository(db);
-  const apps = new ApplicationService(repository, domains);
+  const artifacts = mkdtempSync(join(tmpdir(), "artifacts-"));
+  const apps = new ApplicationService(
+    repository,
+    domains,
+    createArtifactService(db, artifacts),
+  );
   const api = new Hono();
   applicationRoutes(api, apps, {
     controlOriginUrl: () => originUrl(parsedOrigin),
@@ -64,11 +72,13 @@ function setup(path: string, domains = domain("apps.example.com")) {
   return {
     apps,
     api,
+    artifacts,
     db,
     repository,
     request,
     [Symbol.dispose]() {
       db.$client.close();
+      rmSync(artifacts, { recursive: true, force: true });
     },
   };
 }
@@ -910,4 +920,76 @@ test("a failed credential insert leaves the registration and key available for r
   expect(await retry.json()).toMatchObject({
     application: { tokenGeneration: 1 },
   });
+});
+
+const exportDefaultHash =
+  "9aeb8d59b4d483ca6298e9a450fbf37dfd2b4c63990135ab1d040d76314087ec";
+
+function storedBundles(artifacts: string) {
+  const directory = join(artifacts, "sha256");
+  return existsSync(directory) ? readdirSync(directory) : [];
+}
+
+test("operator deploy stores the bundle under its SHA-256", async ({ cloud }) => {
+  // Arrange
+  const path = "/demo/deploy?create=true";
+
+  // Act
+  await cloud.request(path, "POST");
+
+  // Assert
+  expect(storedBundles(cloud.artifacts)).toEqual([exportDefaultHash + ".js"]);
+});
+
+test("token deploy stores the bundle under its SHA-256", async ({ cloud }) => {
+  // Arrange
+  const { token } =
+    await (await cloud.request("/demo/token?create=true", "POST")).json();
+
+  // Act
+  await cloud.api.request("/v1/deploy", {
+    method: "POST",
+    headers: { ...deployHeaders, Authorization: "Bearer " + token },
+    body: "export default {}",
+  });
+
+  // Assert
+  expect(storedBundles(cloud.artifacts)).toEqual([exportDefaultHash + ".js"]);
+});
+
+test("deploy of a missing application stores nothing", async ({ cloud }) => {
+  // Arrange
+  const path = "/demo/deploy";
+
+  // Act
+  await cloud.request(path, "POST");
+
+  // Assert
+  expect(storedBundles(cloud.artifacts)).toEqual([]);
+});
+
+test("a token rotated during the upload cannot store a bundle", async ({ cloud }) => {
+  // Arrange
+  const { token } =
+    await (await cloud.request("/demo/token?create=true", "POST")).json();
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      await cloud.request("/demo/token/rotate", "POST", "1");
+      controller.enqueue(new TextEncoder().encode("export default {}"));
+      controller.close();
+    },
+  }, { highWaterMark: 0 });
+  const init = {
+    method: "POST",
+    headers: { ...deployHeaders, Authorization: "Bearer " + token },
+    body,
+    duplex: "half" as const,
+  };
+
+  // Act
+  const response = await cloud.api.request("/v1/deploy", init);
+
+  // Assert
+  expect(response.status).toBe(401);
+  expect(storedBundles(cloud.artifacts)).toEqual([]);
 });

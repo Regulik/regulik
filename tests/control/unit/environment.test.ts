@@ -11,6 +11,7 @@ test("an empty environment uses the service defaults", () => {
   // Assert
   expect(environment).toEqual({
     DATABASE_PATH: "/var/lib/regulik/control.db",
+    ARTIFACTS_PATH: "/var/lib/regulik/artifacts",
     CREDENTIALS_DIRECTORY: "/run/credentials/regulik",
     PORT: 3000,
   });

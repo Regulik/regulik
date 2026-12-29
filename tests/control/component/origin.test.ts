@@ -1,3 +1,4 @@
+import { unusedArtifacts } from "../support/artifacts.ts";
 import { randomBytes, randomUUIDv7 } from "node:crypto";
 import { expect, test as base } from "vitest";
 import { server } from "../../../apps/control/src/server.ts";
@@ -23,6 +24,7 @@ const test = base.extend<{
       password: "test-password-m2",
     };
     const api = await server(db, {
+      artifactsDirectory: unusedArtifacts,
       initialDomains: {
         origin: new URL(origin).host,
         domain: "apps.example.com",

@@ -1,3 +1,4 @@
+import { unusedArtifacts } from "../support/artifacts.ts";
 import { domain } from "../support/domain.ts";
 import { expect, test } from "vitest";
 import { randomBytes, randomUUIDv7 } from "node:crypto";
@@ -5,8 +6,14 @@ import { mkdtempDisposable } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as v from "valibot";
-import { applicationName } from "../../../packages/contracts/application.ts";
-import { createApplicationRepository } from "../../../apps/control/src/composition.ts";
+import {
+  applicationName,
+  operationKey,
+} from "../../../packages/contracts/application.ts";
+import {
+  createApplicationRepository,
+  createArtifactService,
+} from "../../../apps/control/src/composition.ts";
 import { ApplicationService } from "../../../apps/control/src/applications/service/application-service.ts";
 import { openDatabase } from "../../../apps/control/src/shared/infra/persistence/database.ts";
 import { server } from "../../../apps/control/src/server.ts";
@@ -25,6 +32,7 @@ test("a bootstrapped operator can issue a token after restart", async () => {
       origin: new URL(origin).host,
       domain: "apps.example.com",
     },
+    artifactsDirectory: unusedArtifacts,
     secret: randomBytes(48).toString("hex"),
     bootstrap: () => account,
   };
@@ -83,6 +91,7 @@ test.for([null, "user"])(
       password: "test-password-m2",
     };
     const api = await server(db, {
+      artifactsDirectory: unusedArtifacts,
       initialDomains: {
         origin: new URL(origin).host,
         domain: "apps.example.com",
@@ -132,6 +141,7 @@ test.for([
 
   // Act
   const startup = server(db, {
+    artifactsDirectory: unusedArtifacts,
     initialDomains: { origin, domain: "apps.example.com" },
     secret: randomBytes(48).toString("hex"),
     bootstrap() {
@@ -152,14 +162,16 @@ test("changing the application domain cannot repurpose a registered hostname", a
   new ApplicationService(
     createApplicationRepository(db),
     domain("old.example.com"),
-  ).deploy(
+    createArtifactService(db, unusedArtifacts),
+  ).createToken(
     v.parse(applicationName, "demo"),
     true,
-    { isActive: () => true },
+    v.parse(operationKey, randomUUIDv7()),
   );
 
   // Act
   const startup = server(db, {
+    artifactsDirectory: unusedArtifacts,
     initialDomains: {
       origin: "demo.old.example.com",
       domain: "apps.example.com",

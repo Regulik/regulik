@@ -57,9 +57,10 @@ async function close(listener: ServerType): Promise<void> {
   await closed;
 }
 
-async function startControl(): Promise<ControlServer> {
+async function startControl(root: string): Promise<ControlServer> {
   const db = openDatabase(":memory:");
   const api = await server(db, {
+    artifactsDirectory: join(root, "control-artifacts"),
     initialDomains: {
       origin: new URL(origin).host,
       domain: "apps.example.com",
@@ -183,7 +184,7 @@ function controlEnvironment(
 const root = await mkdtemp(join(tmpdir(), "regulik-schemathesis-"));
 try {
   if (services.size === 0 || services.has("control")) {
-    const running = await startControl();
+    const running = await startControl(root);
     control = running;
     const session = await sessionCookie(running.url);
     const environment = controlEnvironment(
@@ -200,7 +201,7 @@ try {
 
     for (const path of ["/api/auth/sign-out", "/api/auth/sign-in/email"]) {
       await stopControl();
-      const running = await startControl();
+      const running = await startControl(root);
       control = running;
       const session = await sessionCookie(running.url);
       const environment = controlEnvironment(

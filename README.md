@@ -112,3 +112,5 @@ With this configuration:
 
 `CREDENTIALS_DIRECTORY` defaults to `/run/credentials/regulik` and
 `DATABASE_PATH` to `/var/lib/regulik/control.db`.
+`ARTIFACTS_PATH`, where Control stores uploaded bundles, defaults to
+`/var/lib/regulik/artifacts`. Bundles are read-only and never replaced.

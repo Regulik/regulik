@@ -3,7 +3,10 @@ import { Hono } from "hono";
 import * as v from "valibot";
 import { applicationRoutes } from "./applications/infra/route/applications.ts";
 import { ApplicationService } from "./applications/service/application-service.ts";
-import { createApplicationRepository } from "./composition.ts";
+import {
+  createApplicationRepository,
+  createArtifactService,
+} from "./composition.ts";
 import { SqliteInstallationRepository } from "./installation/infra/repo/sqlite.ts";
 import { installationRoutes } from "./installation/infra/route/installation.ts";
 import { requireInitialSetup } from "./installation/infra/startup.ts";
@@ -24,6 +27,7 @@ import {
 
 interface Config {
   secret: string;
+  artifactsDirectory: string;
   bootstrap: () => { email: string; password: string };
   initialDomains?: InstallationSeed;
 }
@@ -51,7 +55,11 @@ async function server(db: Database, config: Config) {
   await bootstrapOperator(db, startupAuth, config.bootstrap);
 
   const guard = new ControlSessionGuard(installation, auth);
-  const apps = new ApplicationService(applicationRepository, installation);
+  const apps = new ApplicationService(
+    applicationRepository,
+    installation,
+    createArtifactService(db, config.artifactsDirectory),
+  );
   const sessions = new OperatorSessions(auth, installation, startupAuth);
 
   const api = new Hono();

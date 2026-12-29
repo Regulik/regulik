@@ -1,3 +1,4 @@
+import { unusedArtifacts } from "../support/artifacts.ts";
 import { authConfig } from "../support/auth.ts";
 import type SqliteDatabase from "better-sqlite3";
 import { execFile } from "node:child_process";
@@ -29,9 +30,10 @@ test("two Control processes share one first bootstrap and registration", async (
     import { initializeDatabase } from "./apps/control/src/shared/infra/persistence/database.ts";
     import { server } from "./apps/control/src/server.ts";
     import { ApplicationService } from "./apps/control/src/applications/service/application-service.ts";
-    import { createApplicationRepository } from "./apps/control/src/composition.ts";
+    import { createApplicationRepository, createArtifactService } from "./apps/control/src/composition.ts";
     const db = await initializeDatabase(process.argv[1], async db => {
       await server(db, {
+        artifactsDirectory: "/dev/null/artifacts",
         initialDomains: {
           origin: "deploy.example.com",
           domain: "apps.example.com",
@@ -46,8 +48,9 @@ test("two Control processes share one first bootstrap and registration", async (
     });
     const apps = new ApplicationService(createApplicationRepository(db), {
       applicationsDomain: () => "apps.example.com",
-    });
-    console.log(apps.deploy("demo", true, { isActive: () => true }).application.id);
+    }, createArtifactService(db, "/dev/null/artifacts"));
+    apps.createToken("demo", true, "01900000-0000-7000-8000-" + String(process.pid).padStart(12, "0"));
+    console.log(apps.get("demo").id);
     db.$client.close();
   `,
       path,
@@ -172,6 +175,7 @@ test("a rejected auth secret does not appear in the startup error", async () => 
 
   // Act
   const error = await server(db, {
+    artifactsDirectory: unusedArtifacts,
     secret,
     bootstrap: () => ({ email: "admin@example.com", password: "unused" }),
   }).catch((error: unknown) => error);

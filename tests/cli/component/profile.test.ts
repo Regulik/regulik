@@ -900,7 +900,8 @@ test.for(["operator", "token"])(
         : headers.get("cookie") === "${cookie}" && !headers.has("authorization");
       console.error(JSON.stringify({url:request.url,valid,method:request.method,
         type:headers.get("content-type"),bytes:[...new Uint8Array(await request.arrayBuffer())],
-        redirect:request.redirect}));
+        redirect:request.redirect,
+        date:headers.get("x-compatibility-date")}));
       return Response.json({code:"PUBLICATION_UNAVAILABLE"},{status:503});
     };
     await main({version:"0.0.0",commit:"test"});
@@ -919,6 +920,7 @@ test.for(["operator", "token"])(
       type: "application/javascript",
       bytes: [...await readFile(file)],
       redirect: "error",
+      date: "2026-12-16",
     });
     expect(JSON.parse(result.stdout).code).toBe("PUBLICATION_UNAVAILABLE");
   },

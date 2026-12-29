@@ -3,6 +3,7 @@ import { expect, test as base } from "vitest";
 import { server } from "../../../apps/control/src/server.ts";
 import { openDatabase } from "../../../apps/control/src/shared/infra/persistence/database.ts";
 import { contract } from "../../support/openapi.ts";
+import { releaseHeaders } from "../support/release.ts";
 
 const control = contract("control");
 const origin = "https://deploy.example.com";
@@ -112,7 +113,9 @@ test.for(
       method: method.toUpperCase(),
       headers: {
         ...(publicDeploy ? { Authorization: "Bearer " + token } : session),
-        ...(deploy ? { "Content-Type": "application/javascript" } : {}),
+        ...(deploy
+          ? { ...releaseHeaders, "Content-Type": "application/javascript" }
+          : {}),
         ...(path.includes("/token")
           ? { "Idempotency-Key": randomUUIDv7() }
           : {}),
@@ -157,7 +160,10 @@ test.for(["/v1/apps/{name}/deploy", "/v1/deploy"].flatMap((path) => [
   "Control documents HTTP $status for a $size-byte bundle on $path",
   async ({ path, size, status }, { api, session }) => {
     // Arrange
-    const headers = new Headers({ "Content-Type": "application/javascript" });
+    const headers = new Headers({
+      ...releaseHeaders,
+      "Content-Type": "application/javascript",
+    });
     if (path === "/v1/deploy") {
       const created = await api.request(
         origin + "/v1/apps/demo/token?create=true",

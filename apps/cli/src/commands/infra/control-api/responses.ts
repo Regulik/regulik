@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { toFailureDetail } from "../../../../../../packages/contracts/failure-detail.ts";
 import { controlErrors } from "../../../../../../packages/contracts/control-error.ts";
 import { httpStatus } from "../../../../../../packages/contracts/http-status.ts";
 import {
@@ -88,7 +89,16 @@ export interface Failure {
   message?: string;
   statusCode?: keyof typeof httpStatus;
   application?: App;
+  detail?: string;
 }
+
+// Only these errors carry a diagnostic reason.
+const detailedCodes = new Set<string>([
+  controlErrors.bundle_rejected.code,
+  controlErrors.health_check_failed.code,
+  controlErrors.health_check_timeout.code,
+  controlErrors.validation_unavailable.code,
+]);
 
 export function readFailure(error: unknown, status: number): Failure {
   if (!error || typeof error !== "object" || !("code" in error)) return {};
@@ -109,6 +119,11 @@ export function readFailure(error: unknown, status: number): Failure {
     const app = v.safeParse(appView, error.application);
     if (app.success) return { ...failure, application: app.output };
   }
+
+  const detail = "detail" in error && typeof error.detail === "string"
+    ? toFailureDetail(error.detail)
+    : undefined;
+  if (detailedCodes.has(code) && detail) return { ...failure, detail };
 
   return failure;
 }

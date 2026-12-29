@@ -164,6 +164,8 @@ export function appFailure(name?: string): FailureFormatter {
       }
     }
 
-    return ui.failure(message, failure?.code, hint);
+    const info = [failure?.code, error.detail].filter(Boolean).join("\n    ");
+
+    return ui.failure(message, info, hint);
   };
 }

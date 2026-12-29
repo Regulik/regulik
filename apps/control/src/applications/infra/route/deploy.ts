@@ -25,8 +25,12 @@ export function deployRoutes(
     receiveBundle,
     async (c) => {
       const failure = await apps.deployWithToken(
+        c.get("deployApplication"),
         c.get("deployCredential"),
-        c.get("artifact"),
+        {
+          artifact: c.get("artifact"),
+          compatibilityDate: c.req.valid("header")["X-Compatibility-Date"],
+        },
       );
       if (failure) return errorResponse(failure.error);
 
@@ -50,7 +54,10 @@ export function deployRoutes(
         c.req.valid("param").name,
         c.req.valid("query").create ?? false,
         c.get("sessionCheck"),
-        c.get("artifact"),
+        {
+          artifact: c.get("artifact"),
+          compatibilityDate: c.req.valid("header")["X-Compatibility-Date"],
+        },
       );
       if ("error" in result) return errorResponse(result.error);
 

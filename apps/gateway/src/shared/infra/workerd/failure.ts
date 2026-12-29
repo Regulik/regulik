@@ -9,17 +9,15 @@ export function unavailable(error: unknown): "unavailable" {
   throw error;
 }
 
+// workerd 1.20261216.1 wraps module initialization errors on first fetch.
+export function isStartupFailure(error: unknown): boolean {
+  return error instanceof SyntaxError ||
+    (error instanceof Error &&
+      error.message.startsWith("Failed to start Worker:\nUncaught "));
+}
+
 export function candidateFailure(
   error: unknown,
 ): "invalid-artifact" | "unavailable" {
-  // workerd 1.20261216.1 wraps module initialization errors on first fetch.
-  if (
-    error instanceof SyntaxError ||
-    (error instanceof Error &&
-      error.message.startsWith("Failed to start Worker:\nUncaught "))
-  ) {
-    return "invalid-artifact";
-  }
-
-  return unavailable(error);
+  return isStartupFailure(error) ? "invalid-artifact" : unavailable(error);
 }

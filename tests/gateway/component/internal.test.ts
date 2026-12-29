@@ -91,7 +91,11 @@ it("returns 422 when the candidate is unhealthy", async ({ env, route }) => {
   }, env);
 
   // Assert
-  await expectGatewayError(response, 422, "HEALTH_CHECK_FAILED");
+  expect(response.status).toBe(422);
+  expect(await response.json()).toMatchObject({
+    code: "HEALTH_CHECK_FAILED",
+    detail: "HTTP 500",
+  });
 });
 
 it("returns 504 when the worker aborts on timeout", async ({ env, route, clock }) => {

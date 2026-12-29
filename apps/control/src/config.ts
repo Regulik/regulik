@@ -5,6 +5,7 @@ const nonEmpty = v.pipe(v.string(), v.nonEmpty());
 const environment = v.object({
   DATABASE_PATH: v.optional(nonEmpty, "/var/lib/regulik/control.db"),
   ARTIFACTS_PATH: v.optional(nonEmpty, "/var/lib/regulik/artifacts"),
+  GATEWAY_URL: v.optional(v.pipe(v.string(), v.url()), "http://127.0.0.1:8081"),
   CREDENTIALS_DIRECTORY: v.optional(nonEmpty, "/run/credentials/regulik"),
   PORT: v.optional(
     v.pipe(

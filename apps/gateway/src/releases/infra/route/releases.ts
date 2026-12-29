@@ -14,7 +14,10 @@ function releaseResponse(
   route: RouteManifest,
   result: Awaited<ReturnType<ReleaseService["confirm"]>>,
 ): Response {
-  if (result !== "healthy") return errorResponse(result);
+  if (result.kind !== "healthy") {
+    const detail = "detail" in result ? result.detail : undefined;
+    return errorResponse(result.kind, detail);
+  }
 
   const { applicationId, releaseId, revision } = route;
   return Response.json({ applicationId, releaseId, revision });

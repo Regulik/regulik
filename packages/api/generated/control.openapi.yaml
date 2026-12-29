@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Regulik Control API
-  description: Operator sessions, applications and deployment credentials. Use HTTPS. Milestone 2 registers applications but cannot yet publish a release.
+  description: Operator sessions, applications and deployment credentials. Use HTTPS. Releases are validated but cannot yet be published.
   version: 0.0.0
 tags:
   - name: Health
@@ -451,7 +451,7 @@ paths:
                   - statusCode
                 additionalProperties: false
         "422":
-          description: The deployment bundle must not be empty.
+          description: "The deployment bundle must not be empty. Error in your bundle: it cannot be started. Fix the code and deploy again. Error in your bundle: /_platform/health did not return a 2xx response. Fix the code and deploy again. Error in your bundle: /_platform/health did not respond in time. Fix the code and deploy again."
           content:
             application/json:
               schema:
@@ -460,11 +460,19 @@ paths:
                   code:
                     enum:
                       - INVALID_BUNDLE
+                      - BUNDLE_REJECTED
+                      - HEALTH_CHECK_FAILED
+                      - HEALTH_CHECK_TIMEOUT
                     type: string
                   message:
                     type: string
                   statusCode:
                     const: UNPROCESSABLE_ENTITY
+                  detail:
+                    type: string
+                    minLength: 1
+                    maxLength: 500
+                    description: Why the deployment failed. May contain text produced by the bundle.
                 required:
                   - code
                   - message
@@ -491,26 +499,45 @@ paths:
                   - statusCode
                 additionalProperties: false
         "503":
-          description: M2 registers the application but publication is unavailable until M3.
+          description: The release could not be validated, or it passed and cannot be published yet.
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  code:
-                    const: PUBLICATION_UNAVAILABLE
-                  message:
-                    type: string
-                  statusCode:
-                    const: SERVICE_UNAVAILABLE
-                  application:
-                    $ref: "#/components/schemas/Application"
-                required:
-                  - code
-                  - message
-                  - statusCode
-                  - application
-                additionalProperties: false
+                anyOf:
+                  - type: object
+                    properties:
+                      code:
+                        const: PUBLICATION_UNAVAILABLE
+                      message:
+                        type: string
+                      statusCode:
+                        const: SERVICE_UNAVAILABLE
+                      application:
+                        $ref: "#/components/schemas/Application"
+                    required:
+                      - code
+                      - message
+                      - statusCode
+                      - application
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      code:
+                        const: VALIDATION_UNAVAILABLE
+                      message:
+                        type: string
+                      statusCode:
+                        const: SERVICE_UNAVAILABLE
+                      detail:
+                        type: string
+                        minLength: 1
+                        maxLength: 500
+                        description: Why the deployment failed. May contain text produced by the bundle.
+                    required:
+                      - code
+                      - message
+                      - statusCode
+                    additionalProperties: false
       parameters:
         - in: header
           name: X-Compatibility-Date
@@ -668,7 +695,7 @@ paths:
                   - statusCode
                 additionalProperties: false
         "422":
-          description: The deployment bundle must not be empty.
+          description: "The deployment bundle must not be empty. Error in your bundle: it cannot be started. Fix the code and deploy again. Error in your bundle: /_platform/health did not return a 2xx response. Fix the code and deploy again. Error in your bundle: /_platform/health did not respond in time. Fix the code and deploy again."
           content:
             application/json:
               schema:
@@ -677,11 +704,19 @@ paths:
                   code:
                     enum:
                       - INVALID_BUNDLE
+                      - BUNDLE_REJECTED
+                      - HEALTH_CHECK_FAILED
+                      - HEALTH_CHECK_TIMEOUT
                     type: string
                   message:
                     type: string
                   statusCode:
                     const: UNPROCESSABLE_ENTITY
+                  detail:
+                    type: string
+                    minLength: 1
+                    maxLength: 500
+                    description: Why the deployment failed. May contain text produced by the bundle.
                 required:
                   - code
                   - message
@@ -708,26 +743,45 @@ paths:
                   - statusCode
                 additionalProperties: false
         "503":
-          description: M2 registers the application but publication is unavailable until M3.
+          description: The release could not be validated, or it passed and cannot be published yet.
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  code:
-                    const: PUBLICATION_UNAVAILABLE
-                  message:
-                    type: string
-                  statusCode:
-                    const: SERVICE_UNAVAILABLE
-                  application:
-                    $ref: "#/components/schemas/Application"
-                required:
-                  - code
-                  - message
-                  - statusCode
-                  - application
-                additionalProperties: false
+                anyOf:
+                  - type: object
+                    properties:
+                      code:
+                        const: PUBLICATION_UNAVAILABLE
+                      message:
+                        type: string
+                      statusCode:
+                        const: SERVICE_UNAVAILABLE
+                      application:
+                        $ref: "#/components/schemas/Application"
+                    required:
+                      - code
+                      - message
+                      - statusCode
+                      - application
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      code:
+                        const: VALIDATION_UNAVAILABLE
+                      message:
+                        type: string
+                      statusCode:
+                        const: SERVICE_UNAVAILABLE
+                      detail:
+                        type: string
+                        minLength: 1
+                        maxLength: 500
+                        description: Why the deployment failed. May contain text produced by the bundle.
+                    required:
+                      - code
+                      - message
+                      - statusCode
+                    additionalProperties: false
       parameters:
         - in: path
           name: name

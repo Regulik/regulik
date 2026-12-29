@@ -18,9 +18,9 @@ export class ReleaseService {
 
   async confirm(
     route: RouteManifest,
-  ): Promise<PublicationCheckFailure | ProbeResult> {
+  ): Promise<{ readonly kind: PublicationCheckFailure } | ProbeResult> {
     const publication = await matchesPublished(this.#routes, route);
-    if (publication !== "match") return publication;
+    if (publication !== "match") return { kind: publication };
 
     return await this.#probe.active(route);
   }

@@ -60,7 +60,7 @@ export const gatewayErrors = {
   },
   unhealthy: {
     code: "HEALTH_CHECK_FAILED",
-    message: "The /_platform/health endpoint returned a non-2xx status.",
+    message: "The /_platform/health endpoint did not return a 2xx response.",
     statusCode: "UNPROCESSABLE_ENTITY",
   },
   "internal-error": {

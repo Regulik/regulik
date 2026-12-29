@@ -17,6 +17,11 @@ function errorBody(error: ControlError): ControlErrorResponse {
   switch (kind) {
     case "publication_unavailable":
       return { ...controlErrors[kind], application: error.application };
+    case "bundle_rejected":
+    case "health_check_failed":
+    case "health_check_timeout":
+    case "validation_unavailable":
+      return { ...controlErrors[kind], detail: error.detail };
     default:
       return assertNever(kind);
   }

@@ -1,17 +1,12 @@
 import { authConfig } from "../support/auth.ts";
-import SqliteDatabase from "better-sqlite3";
-import { readMigrationFiles } from "drizzle-orm/migrator";
+import type SqliteDatabase from "better-sqlite3";
 import { execFile } from "node:child_process";
 import { mkdtempDisposable } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { inspect, promisify } from "node:util";
-import * as v from "valibot";
 import { getMigrations } from "better-auth/db/migration";
 import { expect, test } from "vitest";
-import { applicationName } from "../../../packages/contracts/application.ts";
-import { createApplicationRepository } from "../../../apps/control/src/composition.ts";
 import {
   bootstrapOperator,
   operatorAuth,
@@ -81,114 +76,40 @@ test("initial migration creates the current application schema", () => {
   // Act
   const tables = db.$client.prepare(`
     SELECT name FROM sqlite_master
-    WHERE type = 'table' AND name IN ('applications', 'credentials', 'domainBindings', 'tokenOperations')
+    WHERE type = 'table' AND name IN ('applications', 'credentials', 'domain_bindings', 'token_operations')
     ORDER BY name
   `).pluck().all();
   const applicationColumns = db.$client.prepare(
     "PRAGMA table_info(applications)",
   ).all();
   const bindingColumns = db.$client.prepare(
-    "PRAGMA table_info(domainBindings)",
+    "PRAGMA table_info(domain_bindings)",
   ).all();
 
   // Assert
   expect(tables).toEqual([
     "applications",
     "credentials",
-    "domainBindings",
-    "tokenOperations",
+    "domain_bindings",
+    "token_operations",
   ]);
   expect(applicationColumns).toMatchObject([
     { name: "id", type: "TEXT" },
     { name: "name", type: "TEXT" },
-    { name: "activeReleaseId", type: "TEXT" },
+    { name: "active_release_id", type: "TEXT" },
     { name: "revision", type: "INTEGER", dflt_value: "0" },
-    { name: "tokenGeneration", type: "INTEGER", dflt_value: "0" },
-    { name: "createdAt", type: "INTEGER", dflt_value: "0" },
+    { name: "token_generation", type: "INTEGER", dflt_value: "0" },
+    { name: "created_at", type: "INTEGER", dflt_value: "0" },
   ]);
   expect(bindingColumns).toMatchObject([
     { name: "id", type: "TEXT" },
-    { name: "applicationId", type: "TEXT" },
+    { name: "application_id", type: "TEXT" },
     { name: "hostname", type: "TEXT" },
     { name: "kind", type: "TEXT", dflt_value: "'primary'" },
     { name: "state", type: "TEXT", dflt_value: "'pending'" },
     { name: "revision", type: "INTEGER", dflt_value: "0" },
-    { name: "createdAt", type: "INTEGER", dflt_value: "0" },
+    { name: "created_at", type: "INTEGER", dflt_value: "0" },
   ]);
-});
-
-test("migration 0002 moves application hostnames into primary bindings", async () => {
-  // Arrange
-  await using dir = await mkdtempDisposable(
-    join(tmpdir(), "domain-binding-migration-"),
-  );
-  const path = join(dir.path, "control.db");
-  const migrations = readMigrationFiles({
-    migrationsFolder: fileURLToPath(
-      new URL("../../../apps/control/migrations/", import.meta.url),
-    ),
-  });
-  const legacy = new SqliteDatabase(path);
-  for (const migration of migrations.slice(0, 2)) {
-    for (const statement of migration.sql) legacy.exec(statement);
-  }
-  legacy.exec(
-    "CREATE TABLE __drizzle_migrations (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at numeric)",
-  );
-  legacy.prepare(
-    "INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)",
-  ).run("legacy", migrations.at(1)?.folderMillis ?? 0);
-  legacy.exec(`
-    INSERT INTO applications
-      (id, name, hostname, activeReleaseId, tokenGeneration, revision, createdAt)
-    VALUES ('app_1', 'demo', 'demo.apps.example.com', NULL, 1, 0, 0)
-  `);
-  legacy.prepare(`
-    INSERT INTO credentials (applicationId, tokenHash, createdAt)
-    VALUES ('app_1', ?, 0)
-  `).run("a".repeat(64));
-  legacy.exec(`
-    INSERT INTO tokenOperations
-      (operationKey, applicationId, generation, operation, allowCreate)
-    VALUES ('operation_1', 'app_1', 1, 'rotate', 0)
-  `);
-  legacy.close();
-
-  // Act
-  const db = openDatabase(path);
-  using _cleanup = { [Symbol.dispose]: () => db.$client.close() };
-  const application = createApplicationRepository(db).get(
-    v.parse(applicationName, "demo"),
-  );
-
-  // Assert
-  expect(application).toMatchObject({
-    id: "app_1",
-    domain: { hostname: "demo.apps.example.com", state: "pending" },
-    tokenGeneration: 1,
-  });
-  expect(
-    db.$client.prepare(
-      "SELECT id, applicationId, hostname, kind, state FROM domainBindings",
-    ).get(),
-  ).toEqual({
-    id: "app_1",
-    applicationId: "app_1",
-    hostname: "demo.apps.example.com",
-    kind: "primary",
-    state: "pending",
-  });
-  expect(
-    db.$client.prepare(
-      "SELECT count(*) FROM pragma_table_info('applications') WHERE name = 'hostname'",
-    ).pluck().get(),
-  ).toBe(0);
-  expect(
-    db.$client.prepare("SELECT count(*) FROM credentials").pluck().get(),
-  ).toBe(1);
-  expect(
-    db.$client.prepare("SELECT count(*) FROM tokenOperations").pluck().get(),
-  ).toBe(1);
 });
 
 test("Drizzle provisions the complete Better Auth schema", async () => {

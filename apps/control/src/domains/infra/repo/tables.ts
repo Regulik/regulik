@@ -22,17 +22,21 @@ import type {
 
 // The foreign key to applications is declared in the migration: slices do not
 // import each other's adapters.
-export const domainBindings = sqliteTable("domainBindings", {
-  id: text().$type<DomainBindingId>().primaryKey(),
-  applicationId: text().$type<RouteManifest["applicationId"]>().notNull(),
-  hostname: text().$type<Hostname>().notNull().unique(),
-  kind: text({ enum: ["primary", "custom"] }).$type<DomainBinding["kind"]>()
-    .notNull().default("primary"),
-  state: text({ enum: domainState.options })
+export const domainBindings = sqliteTable("domain_bindings", {
+  id: text("id").$type<DomainBindingId>().primaryKey(),
+  applicationId: text("application_id").$type<RouteManifest["applicationId"]>()
+    .notNull(),
+  hostname: text("hostname").$type<Hostname>().notNull().unique(),
+  kind: text("kind", { enum: ["primary", "custom"] })
+    .$type<DomainBinding["kind"]>().notNull().default("primary"),
+  state: text("state", { enum: domainState.options })
     .$type<DomainState>().notNull().default("pending"),
-  revision: integer().$type<Revision>().notNull().default(initialRevision),
-  createdAt: integer({ mode: "timestamp_ms" }).notNull(),
+  revision: integer("revision").$type<Revision>().notNull().default(
+    initialRevision,
+  ),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 }, (table) => [
-  uniqueIndex("domainBindings_applicationId_primary").on(table.applicationId)
+  uniqueIndex("domain_bindings_application_id_primary")
+    .on(table.applicationId)
     .where(sql`${table.kind} = 'primary'`),
 ]);

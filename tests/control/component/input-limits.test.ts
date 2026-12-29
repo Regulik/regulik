@@ -102,11 +102,11 @@ test("sign-in requires a JSON content type", async ({ control: { api } }) => {
 test("a corrupted application row is not served", ({ control: { db } }) => {
   // Arrange
   db.$client.prepare(`
-    INSERT INTO applications (id, name, createdAt)
+    INSERT INTO applications (id, name, created_at)
     VALUES ('app_1', 'demo', 0)
   `).run();
   db.$client.prepare(`
-    INSERT INTO domainBindings (id, applicationId, hostname, kind, state, revision, createdAt)
+    INSERT INTO domain_bindings (id, application_id, hostname, kind, state, revision, created_at)
     VALUES ('app_1', 'app_1', 'not a hostname', 'primary', 'pending', 0, 0)
   `).run();
   const repository = createApplicationRepository(db);

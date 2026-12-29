@@ -136,10 +136,10 @@ test("registration stores the primary address as a pending binding", async ({ cl
   const { application } = await response.json();
   expect(
     cloud.db.$client.prepare(
-      `SELECT applicationId, hostname, kind, state, revision FROM domainBindings`,
+      `SELECT application_id, hostname, kind, state, revision FROM domain_bindings`,
     ).get(),
   ).toEqual({
-    applicationId: application.id,
+    application_id: application.id,
     hostname: "demo.apps.example.com",
     kind: "primary",
     state: "pending",
@@ -150,7 +150,7 @@ test("registration stores the primary address as a pending binding", async ({ cl
 test("application status follows the stored primary binding", async ({ cloud }) => {
   // Arrange
   await cloud.request("/demo/token?create=true", "POST");
-  cloud.db.$client.prepare(`UPDATE domainBindings SET state = 'verified'`)
+  cloud.db.$client.prepare(`UPDATE domain_bindings SET state = 'verified'`)
     .run();
 
   // Act
@@ -171,8 +171,8 @@ test("a pending custom binding reserves its hostname", async ({ cloud }) => {
     "POST",
   )).json();
   cloud.db.$client.prepare(
-    `INSERT INTO domainBindings
-      (id, applicationId, hostname, kind, state, revision, createdAt)
+    `INSERT INTO domain_bindings
+      (id, application_id, hostname, kind, state, revision, created_at)
      VALUES (?, ?, ?, 'custom', 'pending', 0, ?)`,
   ).run("binding_1", application.id, "shop.example.com", Date.now());
 
@@ -659,7 +659,7 @@ test("a rejected hash update rolls back the token generation", async () => {
   expect(response.status).toBe(500);
   expect(
     db.$client.prepare(
-      "SELECT count(*) FROM tokenOperations WHERE operation = 'rotate'",
+      "SELECT count(*) FROM token_operations WHERE operation = 'rotate'",
     ).pluck().get(),
   ).toBe(0);
   expect(cloud.apps.authenticate(initial.token)).toEqual(

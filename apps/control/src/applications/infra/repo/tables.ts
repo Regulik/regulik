@@ -13,28 +13,35 @@ import {
 } from "../../../../../../packages/contracts/route-manifest.ts";
 
 export const applications = sqliteTable("applications", {
-  id: text().$type<RouteManifest["applicationId"]>().primaryKey(),
-  name: text().$type<ApplicationName>().notNull().unique(),
-  activeReleaseId: text().$type<RouteManifest["releaseId"]>(),
-  tokenGeneration: integer().$type<TokenGeneration>().notNull().default(
-    initialTokenGeneration,
+  id: text("id").$type<RouteManifest["applicationId"]>().primaryKey(),
+  name: text("name").$type<ApplicationName>().notNull().unique(),
+  activeReleaseId: text("active_release_id").$type<
+    RouteManifest["releaseId"]
+  >(),
+  tokenGeneration: integer("token_generation").$type<TokenGeneration>()
+    .notNull()
+    .default(initialTokenGeneration),
+  revision: integer("revision").$type<Revision>().notNull().default(
+    initialRevision,
   ),
-  revision: integer().$type<Revision>().notNull().default(initialRevision),
-  createdAt: integer({ mode: "timestamp_ms" }).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
 
 export const credentials = sqliteTable("credentials", {
-  applicationId: text().$type<RouteManifest["applicationId"]>().primaryKey()
-    .references(() => applications.id),
-  tokenHash: text().$type<TokenHash>().notNull().unique(),
-  createdAt: integer({ mode: "timestamp_ms" }).notNull(),
+  applicationId: text("application_id").$type<RouteManifest["applicationId"]>()
+    .primaryKey().references(() => applications.id),
+  tokenHash: text("token_hash").$type<TokenHash>().notNull().unique(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
 
-export const tokenOperations = sqliteTable("tokenOperations", {
-  operationKey: text().$type<OperationKey>().primaryKey(),
-  operation: text({ enum: ["create", "rotate"] }).notNull().default("rotate"),
-  allowCreate: integer({ mode: "boolean" }).notNull().default(false),
-  applicationId: text().$type<RouteManifest["applicationId"]>().notNull()
-    .references(() => applications.id),
-  generation: integer().$type<TokenGeneration>().notNull(),
+export const tokenOperations = sqliteTable("token_operations", {
+  operationKey: text("operation_key").$type<OperationKey>().primaryKey(),
+  operation: text("operation", { enum: ["create", "rotate"] }).notNull()
+    .default("rotate"),
+  allowCreate: integer("allow_create", { mode: "boolean" }).notNull().default(
+    false,
+  ),
+  applicationId: text("application_id").$type<RouteManifest["applicationId"]>()
+    .notNull().references(() => applications.id),
+  generation: integer("generation").$type<TokenGeneration>().notNull(),
 }, (table) => [unique().on(table.applicationId, table.generation)]);

@@ -1,26 +1,25 @@
 CREATE TABLE applications (
   id TEXT PRIMARY KEY NOT NULL,
   name TEXT NOT NULL UNIQUE,
-  hostname TEXT NOT NULL UNIQUE,
-  activeReleaseId TEXT,
+  active_release_id TEXT,
   revision INTEGER NOT NULL DEFAULT 0,
-  tokenGeneration INTEGER NOT NULL DEFAULT 0,
-  createdAt INTEGER NOT NULL DEFAULT 0
+  token_generation INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL DEFAULT 0
 );
 --> statement-breakpoint
 CREATE TABLE credentials (
-  applicationId TEXT PRIMARY KEY NOT NULL REFERENCES applications(id),
-  tokenHash TEXT NOT NULL UNIQUE,
-  createdAt INTEGER NOT NULL DEFAULT 0
+  application_id TEXT PRIMARY KEY NOT NULL REFERENCES applications(id),
+  token_hash TEXT NOT NULL UNIQUE,
+  created_at INTEGER NOT NULL DEFAULT 0
 );
 --> statement-breakpoint
-CREATE TABLE tokenOperations (
-  operationKey TEXT PRIMARY KEY NOT NULL,
-  applicationId TEXT NOT NULL REFERENCES applications(id),
+CREATE TABLE token_operations (
+  operation_key TEXT PRIMARY KEY NOT NULL,
+  application_id TEXT NOT NULL REFERENCES applications(id),
   generation INTEGER NOT NULL,
   operation TEXT NOT NULL DEFAULT 'rotate',
-  allowCreate INTEGER NOT NULL DEFAULT 0,
-  UNIQUE(applicationId, generation)
+  allow_create INTEGER NOT NULL DEFAULT 0,
+  UNIQUE(application_id, generation)
 );
 --> statement-breakpoint
 CREATE TABLE "user" (
@@ -75,3 +74,24 @@ CREATE INDEX session_userId_idx ON session(userId);
 CREATE INDEX account_userId_idx ON account(userId);
 --> statement-breakpoint
 CREATE INDEX verification_identifier_idx ON verification(identifier);
+--> statement-breakpoint
+CREATE TABLE installation (
+  id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+  control_origin TEXT NOT NULL,
+  applications_domain TEXT NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1
+);
+--> statement-breakpoint
+CREATE TABLE domain_bindings (
+  id TEXT PRIMARY KEY NOT NULL,
+  application_id TEXT NOT NULL REFERENCES applications(id),
+  hostname TEXT NOT NULL UNIQUE,
+  kind TEXT NOT NULL DEFAULT 'primary',
+  state TEXT NOT NULL DEFAULT 'pending',
+  revision INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL DEFAULT 0
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX domain_bindings_application_id_primary
+  ON domain_bindings(application_id)
+  WHERE kind = 'primary';

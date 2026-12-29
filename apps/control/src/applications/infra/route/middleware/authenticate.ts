@@ -7,10 +7,14 @@ import {
   deployToken,
 } from "../../../../../../../packages/contracts/application.ts";
 import { errorResponse } from "../../../../shared/infra/route/error-response.ts";
+import type { SessionCheck } from "../../../../shared/service/session.ts";
 import type { ApplicationService } from "../../../service/application-service.ts";
 
 type DeployEnv = {
-  Variables: { deployApplication: ApplicationView };
+  Variables: {
+    deployApplication: ApplicationView;
+    deployCredential: SessionCheck;
+  };
 };
 
 export function authenticate(
@@ -26,6 +30,9 @@ export function authenticate(
       if (!application) return false;
 
       c.set("deployApplication", application);
+      c.set("deployCredential", {
+        isActive: () => apps.authenticate(parsed.output) !== undefined,
+      });
       return true;
     },
     noAuthenticationHeader: unauthorized,

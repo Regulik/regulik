@@ -1,0 +1,5 @@
+CREATE TABLE artifacts (
+  hash TEXT PRIMARY KEY NOT NULL,
+  size INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);

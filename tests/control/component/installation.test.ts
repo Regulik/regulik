@@ -1,3 +1,4 @@
+import { unusedArtifacts } from "../support/artifacts.ts";
 import { authConfig } from "../support/auth.ts";
 import { execFile } from "node:child_process";
 import { randomBytes, randomUUIDv7 } from "node:crypto";
@@ -96,6 +97,7 @@ async function login(
 async function startConfigured(openDb: (path?: string) => Database) {
   const db = openDb();
   const api = await server(db, {
+    artifactsDirectory: unusedArtifacts,
     secret,
     bootstrap: () => account,
     initialDomains: initialSeed,
@@ -138,7 +140,11 @@ test("fresh database without seed starts and bootstraps operator without fixing 
   const db = openDb();
 
   // Act
-  const api = await server(db, { secret, bootstrap: () => account });
+  const api = await server(db, {
+    artifactsDirectory: unusedArtifacts,
+    secret,
+    bootstrap: () => account,
+  });
   const health = await api.request("https://anything.example.com/health");
   const unknownPage = await api.request("https://anything.example.com/");
 
@@ -155,6 +161,7 @@ test("explicit files pair is saved from files at startup and reused on login", a
   // Arrange
   const db = openDb();
   const api = await server(db, {
+    artifactsDirectory: unusedArtifacts,
     secret,
     bootstrap: () => account,
     initialDomains: {
@@ -200,6 +207,7 @@ test.for([
 
     // Act
     const startup = server(db, {
+      artifactsDirectory: unusedArtifacts,
       secret,
       bootstrap: () => account,
       initialDomains: seed,
@@ -214,7 +222,11 @@ test.for([
 test("without control-origin login refuses to guess origin from untrusted headers", async ({ openDb }) => {
   // Arrange
   const db = openDb();
-  const api = await server(db, { secret, bootstrap: () => account });
+  const api = await server(db, {
+    artifactsDirectory: unusedArtifacts,
+    secret,
+    bootstrap: () => account,
+  });
 
   // Act
   const session = await login(api, "https://admin.example.com", {
@@ -234,6 +246,7 @@ test("Origin header cannot choose origin and Host spoofing is rejected", async (
   // Arrange
   const db = openDb();
   const api = await server(db, {
+    artifactsDirectory: unusedArtifacts,
     secret,
     bootstrap: () => account,
   });
@@ -259,6 +272,7 @@ test("derived origin ignores X-Forwarded-Host and keeps standard portless host",
   // Arrange
   const db = openDb();
   const api = await server(db, {
+    artifactsDirectory: unusedArtifacts,
     secret,
     bootstrap: () => account,
   });
@@ -281,6 +295,7 @@ test("IP auto origin without derivable domain rejects after password check and r
   // Arrange
   const db = openDb();
   const api = await server(db, {
+    artifactsDirectory: unusedArtifacts,
     secret,
     bootstrap: () => account,
   });
@@ -303,6 +318,7 @@ test("non-admin password login never fixes installation or returns cookies", asy
   // Arrange
   const db = openDb();
   const api = await server(db, {
+    artifactsDirectory: unusedArtifacts,
     secret,
     bootstrap: () => account,
     initialDomains: {
@@ -346,6 +362,7 @@ test("concurrent first logins from different origins fix settings once and revok
   // Arrange
   const db = openDb();
   const api = await server(db, {
+    artifactsDirectory: unusedArtifacts,
     secret,
     bootstrap: () => account,
   });
@@ -380,6 +397,7 @@ test("stored installation allows startup without seed and ignores later seed val
   // Arrange
   const first = openDb(dbPath);
   const firstApi = await server(first, {
+    artifactsDirectory: unusedArtifacts,
     secret,
     bootstrap: () => account,
     initialDomains: initialSeed,
@@ -389,6 +407,7 @@ test("stored installation allows startup without seed and ignores later seed val
   // Act
   const second = openDb(dbPath);
   const api = await server(second, {
+    artifactsDirectory: unusedArtifacts,
     secret,
     bootstrap: () => {
       throw new Error("Unexpected bootstrap");
@@ -437,6 +456,7 @@ test("invalid initial seed is rejected without saving and can be corrected on re
   const invalid = openDb(dbPath);
   await expect(
     server(invalid, {
+      artifactsDirectory: unusedArtifacts,
       secret,
       bootstrap: () => account,
       initialDomains: {
@@ -451,6 +471,7 @@ test("invalid initial seed is rejected without saving and can be corrected on re
   // Act
   const reopened = openDb(dbPath);
   const api = await server(reopened, {
+    artifactsDirectory: unusedArtifacts,
     secret,
     bootstrap: () => account,
     initialDomains: initialSeed,
@@ -476,6 +497,7 @@ test("concurrent startups with full files import installation once and later see
     import { server } from "./apps/control/src/server.ts";
     const db = await initializeDatabase(process.argv[1], async db => {
       await server(db, {
+        artifactsDirectory: "/dev/null/artifacts",
         secret: process.argv[2],
         bootstrap: () => ({ email: "admin@example.com", password: "test-password-m2" }),
         initialDomains: { origin: process.argv[3], domain: process.argv[4] },
@@ -505,6 +527,7 @@ test("concurrent startups with full files import installation once and later see
   ).pluck().get() as string;
 
   const api = await server(db, {
+    artifactsDirectory: unusedArtifacts,
     secret,
     bootstrap: () => account,
     initialDomains: {

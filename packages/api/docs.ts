@@ -12,6 +12,8 @@ export async function documentationApp(): Promise<Hono> {
   const db = openDatabase(":memory:");
   using _connection = { [Symbol.dispose]: () => db.$client.close() };
   const api = await server(db, {
+    // Documentation requests never store a bundle.
+    artifactsDirectory: "/dev/null/artifacts",
     initialDomains: {
       origin: "control.example.com",
       domain: "apps.example.com",

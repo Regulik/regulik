@@ -14,7 +14,7 @@ import { releaseHeaders } from "./middleware/release-parameters.ts";
 
 export function deployRoutes(
   api: Hono<SessionEnv>,
-  apps: Pick<ApplicationService, "deploy" | "authenticate">,
+  apps: Pick<ApplicationService, "deploy" | "deployWithToken" | "authenticate">,
 ): void {
   api.post(
     "/v1/deploy",
@@ -23,7 +23,13 @@ export function deployRoutes(
     requireContentType("application/javascript"),
     releaseHeaders,
     receiveBundle,
-    (c) => {
+    async (c) => {
+      const failure = await apps.deployWithToken(
+        c.get("deployCredential"),
+        c.get("artifact"),
+      );
+      if (failure) return errorResponse(failure.error);
+
       return errorResponse({
         kind: "publication_unavailable",
         application: c.get("deployApplication"),
@@ -39,11 +45,12 @@ export function deployRoutes(
     requireContentType("application/javascript"),
     releaseHeaders,
     receiveBundle,
-    (c) => {
-      const result = apps.deploy(
+    async (c) => {
+      const result = await apps.deploy(
         c.req.valid("param").name,
         c.req.valid("query").create ?? false,
         c.get("sessionCheck"),
+        c.get("artifact"),
       );
       if ("error" in result) return errorResponse(result.error);
 

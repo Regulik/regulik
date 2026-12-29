@@ -1,3 +1,6 @@
+import { mkdtempDisposable } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { randomBytes, randomUUIDv7 } from "node:crypto";
 import { expect, test as base } from "vitest";
 import { server } from "../../../apps/control/src/server.ts";
@@ -17,8 +20,12 @@ const test = base.extend<{
   api: async ({ task: _task }, use) => {
     const db = openDatabase(":memory:");
     using _cleanup = { [Symbol.dispose]: () => db.$client.close() };
+    await using artifacts = await mkdtempDisposable(
+      join(tmpdir(), "artifacts-"),
+    );
     await use(
       await server(db, {
+        artifactsDirectory: artifacts.path,
         initialDomains: {
           origin: new URL(origin).host,
           domain: "apps.example.com",

@@ -15,6 +15,7 @@ const api = await initializeDatabase(
     server(db, {
       secret: credentials.read("auth-secret"),
       artifactsDirectory: environment.ARTIFACTS_PATH,
+      gatewayUrl: environment.GATEWAY_URL,
       bootstrap: () => ({
         email: credentials.read("admin-email"),
         password: credentials.read("admin-password"),

@@ -381,12 +381,16 @@ type ReleasesValidateErrors = {
     statusCode: 'PAYLOAD_TOO_LARGE';
   };
   /**
-   * The bundle failed integrity or format validation. The bundle exceeds the 1,000,000-byte limit. The /_platform/health endpoint returned a non-2xx status.
+   * The bundle failed integrity or format validation. The bundle exceeds the 1,000,000-byte limit. The /_platform/health endpoint did not return a 2xx response.
    */
   422: {
     code: 'INVALID_ARTIFACT' | 'ARTIFACT_TOO_LARGE' | 'HEALTH_CHECK_FAILED';
     message: string;
     statusCode: 'UNPROCESSABLE_ENTITY';
+    /**
+     * Why the deployment failed. May contain text produced by the bundle.
+     */
+    detail?: string;
   };
   /**
    * An unexpected gateway error occurred.
@@ -453,12 +457,16 @@ type ReleasesConfirmErrors = {
     statusCode: 'PAYLOAD_TOO_LARGE';
   };
   /**
-   * The bundle failed integrity or format validation. The bundle exceeds the 1,000,000-byte limit. The /_platform/health endpoint returned a non-2xx status.
+   * The bundle failed integrity or format validation. The bundle exceeds the 1,000,000-byte limit. The /_platform/health endpoint did not return a 2xx response.
    */
   422: {
     code: 'INVALID_ARTIFACT' | 'ARTIFACT_TOO_LARGE' | 'HEALTH_CHECK_FAILED';
     message: string;
     statusCode: 'UNPROCESSABLE_ENTITY';
+    /**
+     * Why the deployment failed. May contain text produced by the bundle.
+     */
+    detail?: string;
   };
   /**
    * An unexpected gateway error occurred.

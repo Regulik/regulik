@@ -23,6 +23,7 @@ const listenerEvent = v.object({
 
 export interface Gateway extends AsyncDisposable {
   pid: number;
+  internalUrl: string;
   send(
     host: string,
     path?: string,
@@ -90,6 +91,7 @@ export async function startGateway(
 
     return {
       pid: runtime.pid,
+      internalUrl: "http://127.0.0.1:" + ports.get("internal"),
       send,
       candidate,
       storeBundle,

@@ -519,12 +519,16 @@ type DeploymentsDeployWithTokenErrors = {
     statusCode: 'UNSUPPORTED_MEDIA_TYPE';
   };
   /**
-   * The deployment bundle must not be empty.
+   * The deployment bundle must not be empty. Error in your bundle: it cannot be started. Fix the code and deploy again. Error in your bundle: /_platform/health did not return a 2xx response. Fix the code and deploy again. Error in your bundle: /_platform/health did not respond in time. Fix the code and deploy again.
    */
   422: {
-    code: 'INVALID_BUNDLE';
+    code: 'INVALID_BUNDLE' | 'BUNDLE_REJECTED' | 'HEALTH_CHECK_FAILED' | 'HEALTH_CHECK_TIMEOUT';
     message: string;
     statusCode: 'UNPROCESSABLE_ENTITY';
+    /**
+     * Why the deployment failed. May contain text produced by the bundle.
+     */
+    detail?: string;
   };
   /**
    * An unexpected control plane error occurred.
@@ -535,13 +539,21 @@ type DeploymentsDeployWithTokenErrors = {
     statusCode: 'INTERNAL_SERVER_ERROR';
   };
   /**
-   * M2 registers the application but publication is unavailable until M3.
+   * The release could not be validated, or it passed and cannot be published yet.
    */
   503: {
     code: 'PUBLICATION_UNAVAILABLE';
     message: string;
     statusCode: 'SERVICE_UNAVAILABLE';
     application: Application;
+  } | {
+    code: 'VALIDATION_UNAVAILABLE';
+    message: string;
+    statusCode: 'SERVICE_UNAVAILABLE';
+    /**
+     * Why the deployment failed. May contain text produced by the bundle.
+     */
+    detail?: string;
   };
 };
 type DeploymentsDeployWithTokenError = DeploymentsDeployWithTokenErrors[keyof DeploymentsDeployWithTokenErrors];
@@ -621,12 +633,16 @@ type DeploymentsDeployApplicationErrors = {
     statusCode: 'UNSUPPORTED_MEDIA_TYPE';
   };
   /**
-   * The deployment bundle must not be empty.
+   * The deployment bundle must not be empty. Error in your bundle: it cannot be started. Fix the code and deploy again. Error in your bundle: /_platform/health did not return a 2xx response. Fix the code and deploy again. Error in your bundle: /_platform/health did not respond in time. Fix the code and deploy again.
    */
   422: {
-    code: 'INVALID_BUNDLE';
+    code: 'INVALID_BUNDLE' | 'BUNDLE_REJECTED' | 'HEALTH_CHECK_FAILED' | 'HEALTH_CHECK_TIMEOUT';
     message: string;
     statusCode: 'UNPROCESSABLE_ENTITY';
+    /**
+     * Why the deployment failed. May contain text produced by the bundle.
+     */
+    detail?: string;
   };
   /**
    * An unexpected control plane error occurred.
@@ -637,13 +653,21 @@ type DeploymentsDeployApplicationErrors = {
     statusCode: 'INTERNAL_SERVER_ERROR';
   };
   /**
-   * M2 registers the application but publication is unavailable until M3.
+   * The release could not be validated, or it passed and cannot be published yet.
    */
   503: {
     code: 'PUBLICATION_UNAVAILABLE';
     message: string;
     statusCode: 'SERVICE_UNAVAILABLE';
     application: Application;
+  } | {
+    code: 'VALIDATION_UNAVAILABLE';
+    message: string;
+    statusCode: 'SERVICE_UNAVAILABLE';
+    /**
+     * Why the deployment failed. May contain text produced by the bundle.
+     */
+    detail?: string;
   };
 };
 type DeploymentsDeployApplicationError = DeploymentsDeployApplicationErrors[keyof DeploymentsDeployApplicationErrors];

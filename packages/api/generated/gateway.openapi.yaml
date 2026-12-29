@@ -162,7 +162,7 @@ paths:
                   - statusCode
                 additionalProperties: false
         "422":
-          description: The bundle failed integrity or format validation. The bundle exceeds the 1,000,000-byte limit. The /_platform/health endpoint returned a non-2xx status.
+          description: The bundle failed integrity or format validation. The bundle exceeds the 1,000,000-byte limit. The /_platform/health endpoint did not return a 2xx response.
           content:
             application/json:
               schema:
@@ -178,6 +178,11 @@ paths:
                     type: string
                   statusCode:
                     const: UNPROCESSABLE_ENTITY
+                  detail:
+                    type: string
+                    minLength: 1
+                    maxLength: 500
+                    description: Why the deployment failed. May contain text produced by the bundle.
                 required:
                   - code
                   - message
@@ -326,7 +331,7 @@ paths:
                   - statusCode
                 additionalProperties: false
         "422":
-          description: The bundle failed integrity or format validation. The bundle exceeds the 1,000,000-byte limit. The /_platform/health endpoint returned a non-2xx status.
+          description: The bundle failed integrity or format validation. The bundle exceeds the 1,000,000-byte limit. The /_platform/health endpoint did not return a 2xx response.
           content:
             application/json:
               schema:
@@ -342,6 +347,11 @@ paths:
                     type: string
                   statusCode:
                     const: UNPROCESSABLE_ENTITY
+                  detail:
+                    type: string
+                    minLength: 1
+                    maxLength: 500
+                    description: Why the deployment failed. May contain text produced by the bundle.
                 required:
                   - code
                   - message

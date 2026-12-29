@@ -5,6 +5,7 @@ import {
   type GenerateSpecOptions,
   resolver,
 } from "hono-openapi";
+import { failureDetail } from "../contracts/failure-detail.ts";
 import { gatewayErrors } from "../contracts/gateway-error.ts";
 import { failure, json } from "./response.ts";
 
@@ -24,6 +25,9 @@ export const documentation: GenerateSpecOptions["documentation"] = {
 };
 
 const error = failure(gatewayErrors);
+const rejection = failure(gatewayErrors, {
+  detail: v.exactOptional(failureDetail),
+});
 
 const publication = v.pipe(
   v.pick(routeManifest, ["applicationId", "releaseId", "revision"]),
@@ -41,7 +45,7 @@ export const confirm = describeRoute({
     ...error("invalid-request", "invalid-route-input"),
     ...error("payload-too-large"),
     ...error("conflict"),
-    ...error("invalid-artifact", "artifact-too-large", "unhealthy"),
+    ...rejection("invalid-artifact", "artifact-too-large", "unhealthy"),
     ...error("internal-error"),
     ...error(
       "artifact-unavailable",
@@ -78,7 +82,7 @@ export const validate = describeRoute({
     200: json(publication),
     ...error("invalid-request", "invalid-route-input"),
     ...error("payload-too-large"),
-    ...error("invalid-artifact", "artifact-too-large", "unhealthy"),
+    ...rejection("invalid-artifact", "artifact-too-large", "unhealthy"),
     ...error("internal-error"),
     ...error("artifact-unavailable", "unavailable"),
     ...error("timeout"),

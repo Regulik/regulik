@@ -334,6 +334,26 @@ test("publication failure without valid app metadata still uses the requested na
   );
 });
 
+test("a rejected deployment prints the detail below the error code", () => {
+  // Arrange
+  const formatFailure = appFailure("blog");
+  const error = {
+    code: "BUNDLE_REJECTED",
+    detail:
+      "Error: Failed to start Worker: Uncaught SyntaxError: Unexpected end of input",
+  };
+
+  // Act
+  const output = formatFailure(readFailure(error, 422), 422, terminal);
+
+  // Assert
+  expect(output.slice(1, -1)).toBe(
+    `  ✗ Error in your bundle: it cannot be started. Fix the code and deploy again.
+    BUNDLE_REJECTED
+    Error: Failed to start Worker: Uncaught SyntaxError: Unexpected end of input`,
+  );
+});
+
 test("unrecognized failure reports HTTP status without echoing response fields", () => {
   // Arrange
   const formatFailure = appFailure("blog");
@@ -344,4 +364,31 @@ test("unrecognized failure reports HTTP status without echoing response fields",
 
   // Assert
   expect(output.slice(1, -1)).toBe("  ✗ Request failed (HTTP 502).");
+});
+
+test("a rejected bundle shows its reason without control characters", () => {
+  // Arrange
+  const reply = {
+    code: "HEALTH_CHECK_FAILED",
+    statusCode: "UNPROCESSABLE_ENTITY",
+    detail: "Error: boom\u001b[2J",
+  };
+
+  // Act
+  const output = appFailure("blog")(readFailure(reply, 422), 422, terminal);
+
+  // Assert
+  expect(output).toContain("Error: boom [2J");
+  expect(output).not.toContain("\u001b");
+});
+
+test("a detail on any other error is dropped", () => {
+  // Arrange
+  const reply = { code: "UNAUTHORIZED", detail: "private" };
+
+  // Act
+  const failure = readFailure(reply, 401);
+
+  // Assert
+  expect(failure).toEqual({ code: "UNAUTHORIZED" });
 });

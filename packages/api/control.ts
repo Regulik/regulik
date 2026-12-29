@@ -10,6 +10,7 @@ import {
   type GenerateSpecOptions,
   resolver,
 } from "hono-openapi";
+import { failureDetail } from "../contracts/failure-detail.ts";
 import { controlErrors } from "../contracts/control-error.ts";
 import { failure, json } from "./response.ts";
 
@@ -17,7 +18,7 @@ export const documentation: GenerateSpecOptions["documentation"] = {
   info: {
     title: "Regulik Control API",
     description:
-      "Operator sessions, applications and deployment credentials. Use HTTPS. Milestone 2 registers applications but cannot yet publish a release.",
+      "Operator sessions, applications and deployment credentials. Use HTTPS. Releases are validated but cannot yet be published.",
     version: "0.0.0",
   },
   tags: [
@@ -45,6 +46,9 @@ export const documentation: GenerateSpecOptions["documentation"] = {
 };
 
 const error = failure(controlErrors);
+const rejection = failure(controlErrors, {
+  detail: v.exactOptional(failureDetail),
+});
 
 // Every route behind the session cookie rejects a missing session or Origin.
 const sessionErrors = {
@@ -108,17 +112,30 @@ const signInErrors = {
 
 const deploymentResponses = {
   ...error("payload-too-large"),
-  ...error("invalid_bundle"),
+  ...rejection(
+    "invalid_bundle",
+    "bundle_rejected",
+    "health_check_failed",
+    "health_check_timeout",
+  ),
   ...error("unsupported_format"),
   ...error("internal-error"),
   503: json(
-    v.strictObject({
-      code: v.literal(controlErrors.publication_unavailable.code),
-      message: v.string(),
-      statusCode: v.literal(controlErrors.publication_unavailable.statusCode),
-      application,
-    }),
-    "M2 registers the application but publication is unavailable until M3.",
+    v.union([
+      v.strictObject({
+        code: v.literal(controlErrors.publication_unavailable.code),
+        message: v.string(),
+        statusCode: v.literal(controlErrors.publication_unavailable.statusCode),
+        application,
+      }),
+      v.strictObject({
+        code: v.literal(controlErrors.validation_unavailable.code),
+        message: v.string(),
+        statusCode: v.literal(controlErrors.validation_unavailable.statusCode),
+        detail: v.exactOptional(failureDetail),
+      }),
+    ]),
+    "The release could not be validated, or it passed and cannot be published yet.",
   ),
 };
 

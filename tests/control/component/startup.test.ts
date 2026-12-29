@@ -1,4 +1,4 @@
-import { unusedArtifacts } from "../support/artifacts.ts";
+import { unusedArtifacts, unusedGateway } from "../support/artifacts.ts";
 import { authConfig } from "../support/auth.ts";
 import type SqliteDatabase from "better-sqlite3";
 import { execFile } from "node:child_process";
@@ -30,10 +30,11 @@ test("two Control processes share one first bootstrap and registration", async (
     import { initializeDatabase } from "./apps/control/src/shared/infra/persistence/database.ts";
     import { server } from "./apps/control/src/server.ts";
     import { ApplicationService } from "./apps/control/src/applications/service/application-service.ts";
-    import { createApplicationRepository, createArtifactService } from "./apps/control/src/composition.ts";
+    import { createApplicationRepository, createArtifactService, createReleaseService } from "./apps/control/src/composition.ts";
     const db = await initializeDatabase(process.argv[1], async db => {
       await server(db, {
         artifactsDirectory: "/dev/null/artifacts",
+        gatewayUrl: "http://127.0.0.1:1",
         initialDomains: {
           origin: "deploy.example.com",
           domain: "apps.example.com",
@@ -48,7 +49,7 @@ test("two Control processes share one first bootstrap and registration", async (
     });
     const apps = new ApplicationService(createApplicationRepository(db), {
       applicationsDomain: () => "apps.example.com",
-    }, createArtifactService(db, "/dev/null/artifacts"));
+    }, createArtifactService(db, "/dev/null/artifacts"), createReleaseService(db, "http://127.0.0.1:1"));
     apps.createToken("demo", true, "01900000-0000-7000-8000-" + String(process.pid).padStart(12, "0"));
     console.log(apps.get("demo").id);
     db.$client.close();
@@ -176,6 +177,7 @@ test("a rejected auth secret does not appear in the startup error", async () => 
   // Act
   const error = await server(db, {
     artifactsDirectory: unusedArtifacts,
+    gatewayUrl: unusedGateway,
     secret,
     bootstrap: () => ({ email: "admin@example.com", password: "unused" }),
   }).catch((error: unknown) => error);

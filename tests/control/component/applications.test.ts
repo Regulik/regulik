@@ -12,6 +12,9 @@ import { expect, test as base } from "vitest";
 import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { ReleaseService } from "../../../apps/control/src/releases/service/release-service.ts";
+import { SqliteReleaseRepository } from "../../../apps/control/src/releases/infra/repo/sqlite.ts";
+import type { ValidationOutcome } from "../../../apps/control/src/releases/domain/release.ts";
 import {
   createApplicationRepository,
   createArtifactService,
@@ -27,7 +30,11 @@ function fromApi(application: { createdAt: string }) {
   return { ...application, createdAt: new Date(application.createdAt) };
 }
 
-function setup(path: string, domains = domain("apps.example.com")) {
+function setup(
+  path: string,
+  domains = domain("apps.example.com"),
+  outcome: ValidationOutcome = { kind: "passed" },
+) {
   const db = openDatabase(path);
   const repository = createApplicationRepository(db);
   const artifacts = mkdtempSync(join(tmpdir(), "artifacts-"));
@@ -35,6 +42,9 @@ function setup(path: string, domains = domain("apps.example.com")) {
     repository,
     domains,
     createArtifactService(db, artifacts),
+    new ReleaseService(new SqliteReleaseRepository(db), {
+      validate: () => Promise.resolve(outcome),
+    }),
   );
   const api = new Hono();
   applicationRoutes(api, apps, {
@@ -992,4 +1002,57 @@ test("a token rotated during the upload cannot store a bundle", async ({ cloud }
   // Assert
   expect(response.status).toBe(401);
   expect(storedBundles(cloud.artifacts)).toEqual([]);
+});
+
+test.for(
+  [
+    {
+      outcome: { kind: "rejected", reason: "bundle_rejected" },
+      status: 422,
+      code: "BUNDLE_REJECTED",
+    },
+    {
+      outcome: { kind: "rejected", reason: "health_check_failed" },
+      status: 422,
+      code: "HEALTH_CHECK_FAILED",
+    },
+    {
+      outcome: { kind: "rejected", reason: "health_check_timeout" },
+      status: 422,
+      code: "HEALTH_CHECK_TIMEOUT",
+    },
+    {
+      outcome: { kind: "unavailable" },
+      status: 503,
+      code: "VALIDATION_UNAVAILABLE",
+    },
+  ] as const,
+)(
+  "deploy reports $code when validation does not pass",
+  async ({ outcome, status, code }) => {
+    // Arrange
+    using cloud = setup(":memory:", domain("apps.example.com"), outcome);
+
+    // Act
+    const response = await cloud.request("/demo/deploy?create=true", "POST");
+
+    // Assert
+    expect(response.status).toBe(status);
+    expect(await response.json()).toMatchObject({ code });
+  },
+);
+
+test("deploy returns why the bundle was rejected", async () => {
+  // Arrange
+  using cloud = setup(":memory:", domain("apps.example.com"), {
+    kind: "rejected",
+    reason: "health_check_failed",
+    detail: "Error: boom",
+  });
+
+  // Act
+  const response = await cloud.request("/demo/deploy?create=true", "POST");
+
+  // Assert
+  expect(await response.json()).toMatchObject({ detail: "Error: boom" });
 });

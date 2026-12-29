@@ -114,3 +114,5 @@ With this configuration:
 `DATABASE_PATH` to `/var/lib/regulik/control.db`.
 `ARTIFACTS_PATH`, where Control stores uploaded bundles, defaults to
 `/var/lib/regulik/artifacts`. Bundles are read-only and never replaced.
+`GATEWAY_URL`, the internal Gateway API that validates releases, defaults to
+`http://127.0.0.1:8081`. The Gateway must read the same artifacts directory.

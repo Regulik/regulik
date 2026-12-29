@@ -14,7 +14,7 @@ it("accepts a 204 from the candidate health endpoint", async ({ env }) => {
   );
 
   // Assert
-  expect(result).toBe("healthy");
+  expect(result).toEqual({ kind: "healthy" });
 });
 
 it.for(["candidate", "active"] as const)(
@@ -35,7 +35,7 @@ it.for(["candidate", "active"] as const)(
       "https://" + route.hostname + "/_platform/health",
     );
     expect(healthRequest?.redirect).toBe("manual");
-    expect(result).toBe("unhealthy");
+    expect(result).toEqual({ kind: "unhealthy", detail: "HTTP 302" });
   },
 );
 
@@ -50,21 +50,30 @@ it("ignores a successful response after the deadline", async ({ env, route, cloc
   const result = await WorkerReleaseProbe.fromBindings(env).candidate(route);
 
   // Assert
-  expect(result).toBe("timeout");
+  expect(result).toEqual({ kind: "timeout" });
 });
 
-it("reports a worker failure before the deadline", async ({ env, route }) => {
-  // Arrange
-  env.loader = workerLoader(() => () => {
-    throw new Error("worker failed");
-  });
+it.for([
+  { kind: "Error", failure: new Error("worker failed") },
+  { kind: "TypeError", failure: new TypeError("worker failed") },
+])(
+  "a $kind thrown by the candidate fails its health check",
+  async ({ failure }, { env, route }) => {
+    // Arrange
+    env.loader = workerLoader(() => () => {
+      throw failure;
+    });
 
-  // Act
-  const result = await WorkerReleaseProbe.fromBindings(env).candidate(route);
+    // Act
+    const result = await WorkerReleaseProbe.fromBindings(env).candidate(route);
 
-  // Assert
-  expect(result).toBe("unavailable");
-});
+    // Assert
+    expect(result).toEqual({
+      kind: "unhealthy",
+      detail: failure.name + ": worker failed",
+    });
+  },
+);
 
 it("validates candidates in fresh instances", async ({ env, route }) => {
   // Arrange
@@ -82,5 +91,5 @@ it("validates candidates in fresh instances", async ({ env, route }) => {
   const result = await WorkerReleaseProbe.fromBindings(env).candidate(route);
 
   // Assert
-  expect(result).toBe("healthy");
+  expect(result).toEqual({ kind: "healthy" });
 });

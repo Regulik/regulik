@@ -1,3 +1,4 @@
+import { unusedGateway } from "../support/artifacts.ts";
 import { mkdtempDisposable } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -26,6 +27,7 @@ const test = base.extend<{
     await use(
       await server(db, {
         artifactsDirectory: artifacts.path,
+        gatewayUrl: unusedGateway,
         initialDomains: {
           origin: new URL(origin).host,
           domain: "apps.example.com",

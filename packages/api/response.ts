@@ -14,6 +14,7 @@ export function json(
 
 export function failure<K extends string>(
   errors: Record<K, ErrorDefinition>,
+  extensions: v.ObjectEntries = {},
 ): (first: K, ...others: K[]) => ResponsesWithResolver {
   return (first, ...others) => {
     const { statusCode } = errors[first];
@@ -26,6 +27,7 @@ export function failure<K extends string>(
       code: v.picklist(variants.map((e) => e.code)),
       message: v.string(),
       statusCode: v.literal(statusCode),
+      ...extensions,
     });
     return {
       [httpStatus[statusCode]]: json(

@@ -1,4 +1,4 @@
-import { unusedArtifacts } from "../support/artifacts.ts";
+import { unusedArtifacts, unusedGateway } from "../support/artifacts.ts";
 import { domain } from "../support/domain.ts";
 import { expect, test } from "vitest";
 import { randomBytes, randomUUIDv7 } from "node:crypto";
@@ -13,6 +13,7 @@ import {
 import {
   createApplicationRepository,
   createArtifactService,
+  createReleaseService,
 } from "../../../apps/control/src/composition.ts";
 import { ApplicationService } from "../../../apps/control/src/applications/service/application-service.ts";
 import { openDatabase } from "../../../apps/control/src/shared/infra/persistence/database.ts";
@@ -33,6 +34,7 @@ test("a bootstrapped operator can issue a token after restart", async () => {
       domain: "apps.example.com",
     },
     artifactsDirectory: unusedArtifacts,
+    gatewayUrl: unusedGateway,
     secret: randomBytes(48).toString("hex"),
     bootstrap: () => account,
   };
@@ -92,6 +94,7 @@ test.for([null, "user"])(
     };
     const api = await server(db, {
       artifactsDirectory: unusedArtifacts,
+      gatewayUrl: unusedGateway,
       initialDomains: {
         origin: new URL(origin).host,
         domain: "apps.example.com",
@@ -142,6 +145,7 @@ test.for([
   // Act
   const startup = server(db, {
     artifactsDirectory: unusedArtifacts,
+    gatewayUrl: unusedGateway,
     initialDomains: { origin, domain: "apps.example.com" },
     secret: randomBytes(48).toString("hex"),
     bootstrap() {
@@ -163,6 +167,7 @@ test("changing the application domain cannot repurpose a registered hostname", a
     createApplicationRepository(db),
     domain("old.example.com"),
     createArtifactService(db, unusedArtifacts),
+    createReleaseService(db, unusedGateway),
   ).createToken(
     v.parse(applicationName, "demo"),
     true,
@@ -172,6 +177,7 @@ test("changing the application domain cannot repurpose a registered hostname", a
   // Act
   const startup = server(db, {
     artifactsDirectory: unusedArtifacts,
+    gatewayUrl: unusedGateway,
     initialDomains: {
       origin: "demo.old.example.com",
       domain: "apps.example.com",

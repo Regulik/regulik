@@ -23,11 +23,24 @@ type StaticControlErrorKind =
   | "installation_revision_conflict"
   | "internal-error";
 
-export type ControlError = StaticControlErrorKind | PublicationFailure;
+export type ValidationFailure = {
+  readonly kind:
+    | "bundle_rejected"
+    | "health_check_failed"
+    | "health_check_timeout"
+    | "validation_unavailable";
+  readonly detail?: string | undefined;
+};
+
+export type ControlError =
+  | StaticControlErrorKind
+  | PublicationFailure
+  | ValidationFailure;
 
 export type ControlErrorKind =
   | StaticControlErrorKind
-  | PublicationFailure["kind"];
+  | PublicationFailure["kind"]
+  | ValidationFailure["kind"];
 
 export const controlErrors = {
   unexpected_parameters: {
@@ -51,6 +64,29 @@ export const controlErrors = {
     code: "UNSUPPORTED_COMPATIBILITY_FLAGS",
     message: "Compatibility flags are not supported.",
     statusCode: "BAD_REQUEST",
+  },
+  bundle_rejected: {
+    code: "BUNDLE_REJECTED",
+    message:
+      "Error in your bundle: it cannot be started. Fix the code and deploy again.",
+    statusCode: "UNPROCESSABLE_ENTITY",
+  },
+  health_check_failed: {
+    code: "HEALTH_CHECK_FAILED",
+    message:
+      "Error in your bundle: /_platform/health did not return a 2xx response. Fix the code and deploy again.",
+    statusCode: "UNPROCESSABLE_ENTITY",
+  },
+  health_check_timeout: {
+    code: "HEALTH_CHECK_TIMEOUT",
+    message:
+      "Error in your bundle: /_platform/health did not respond in time. Fix the code and deploy again.",
+    statusCode: "UNPROCESSABLE_ENTITY",
+  },
+  validation_unavailable: {
+    code: "VALIDATION_UNAVAILABLE",
+    message: "The release could not be validated. Retry the deployment.",
+    statusCode: "SERVICE_UNAVAILABLE",
   },
   invalid_name: {
     code: "INVALID_APPLICATION_NAME",
@@ -193,6 +229,10 @@ export const controlErrors = {
 
 export type ControlErrorResponse =
   | (typeof controlErrors)[StaticControlErrorKind]
+  | (
+    & (typeof controlErrors)[ValidationFailure["kind"]]
+    & Pick<ValidationFailure, "detail">
+  )
   | (
     & typeof controlErrors.publication_unavailable
     & Pick<PublicationFailure, "application">

@@ -6,6 +6,7 @@ import { ApplicationService } from "./applications/service/application-service.t
 import {
   createApplicationRepository,
   createArtifactService,
+  createReleaseService,
 } from "./composition.ts";
 import { SqliteInstallationRepository } from "./installation/infra/repo/sqlite.ts";
 import { installationRoutes } from "./installation/infra/route/installation.ts";
@@ -28,6 +29,7 @@ import {
 interface Config {
   secret: string;
   artifactsDirectory: string;
+  gatewayUrl: string;
   bootstrap: () => { email: string; password: string };
   initialDomains?: InstallationSeed;
 }
@@ -59,6 +61,7 @@ async function server(db: Database, config: Config) {
     applicationRepository,
     installation,
     createArtifactService(db, config.artifactsDirectory),
+    createReleaseService(db, config.gatewayUrl),
   );
   const sessions = new OperatorSessions(auth, installation, startupAuth);
 

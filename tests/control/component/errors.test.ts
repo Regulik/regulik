@@ -1,4 +1,4 @@
-import { unusedArtifacts } from "../support/artifacts.ts";
+import { unusedArtifacts, unusedGateway } from "../support/artifacts.ts";
 import { randomBytes } from "node:crypto";
 import { expect, test as base, vi } from "vitest";
 import { openDatabase } from "../../../apps/control/src/shared/infra/persistence/database.ts";
@@ -12,6 +12,7 @@ const test = base.extend<{ api: Awaited<ReturnType<typeof server>> }>({
     using _cleanup = { [Symbol.dispose]: () => db.$client.close() };
     const api = await server(db, {
       artifactsDirectory: unusedArtifacts,
+      gatewayUrl: unusedGateway,
       initialDomains: {
         origin: new URL(origin).host,
         domain: "apps.example.com",

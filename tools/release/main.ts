@@ -64,15 +64,41 @@ function binary(p: Platform) {
   return "dist/" + p + "/ruli";
 }
 
+// Only ship tracked build inputs. Never include a working directory,
+// credentials, node_modules, or untracked files in the privileged installer.
+function serverSources() {
+  const files = command("git", [
+    "ls-files",
+    "-z",
+    "--",
+    "package.json",
+    "package-lock.json",
+    "apps/control/src",
+    "apps/control/migrations",
+    "apps/gateway/src",
+    "apps/gateway/config.capnp",
+    "packages/contracts",
+    "packages/api/*.ts",
+    "packages/api/generated/gateway/index.js",
+  ]);
+  return Object.fromEntries(
+    files.split("\0").filter(Boolean).map(
+      (path) => [path, Deno.readTextFileSync(path)],
+    ),
+  );
+}
+
 function build(p: Platform) {
   if (Deno.version.deno !== "2.9.9") throw new Error("Use Deno 2.9.9");
   const dir = "dist/" + p;
   Deno.mkdirSync(dir, { recursive: true });
+  const linux = p.startsWith("linux-");
   const entry = dir + "/entry.ts";
   Deno.writeTextFileSync(
     entry,
     'import {main} from "../../apps/cli/src/main.ts";\nawait main(' +
-      JSON.stringify(info) + ");\n",
+      JSON.stringify(info) +
+      (linux ? "," + JSON.stringify(serverSources()) : "") + ");\n",
   );
   command(Deno.execPath(), [
     "compile",
@@ -89,7 +115,9 @@ function build(p: Platform) {
     "--allow-net",
     "--allow-read",
     "--allow-write",
-    "--allow-run=git",
+    linux
+      ? "--allow-run=git,/usr/bin/stat,/usr/bin/apt-get,/usr/bin/install,/usr/bin/getent,/usr/sbin/useradd,/usr/sbin/ufw,/usr/bin/loginctl,/usr/sbin/runuser,/usr/bin/chmod,/usr/bin/tar,/usr/bin/sha512sum,/usr/bin/systemctl,/usr/bin/curl"
+      : "--allow-run=git",
     "--output",
     binary(p),
     entry,
@@ -105,6 +133,9 @@ function verify() {
     data.version !== version || data.commit !== commit ||
     data.platform + "-" + data.architecture !== native ||
     !command(path, ["--help"]).includes("deploy") ||
+    !command(path, ["server", "install", "--help"]).includes(
+      "--non-interactive",
+    ) ||
     !command(path, ["host", "--help"]).includes("add") ||
     !command(path, ["host", "add", "--help"]).includes("--url")
   ) throw new Error("Invalid CLI build");

@@ -50,8 +50,8 @@ function deploy(cwd: string, args: string[], token?: string) {
     encoding: "utf8",
     env: {
       ...process.env,
-      TINY_CLOUD_DEPLOY_TOKEN: token,
-      TINY_CLOUD_URL: "https://deploy.example.com",
+      REGULIK_DEPLOY_TOKEN: token,
+      REGULIK_URL: "https://deploy.example.com",
     },
   });
 }

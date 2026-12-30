@@ -27,7 +27,7 @@ import { resolveRegistration } from "../registration.ts";
 
 const errors = {
   invalid_name: "Invalid application name",
-  invalid_token: "Invalid TINY_CLOUD_DEPLOY_TOKEN",
+  invalid_token: "Invalid REGULIK_DEPLOY_TOKEN",
   token_arguments: "Token mode expects deploy [file]",
   invalid_origin: "Expected an HTTPS origin without a path",
 };
@@ -35,7 +35,7 @@ const errors = {
 function deployCommand(deps: Dependencies) {
   return new CliCommand<GlobalOptions>()
     .description(
-      "With an operator session, specify the application name. With TINY_CLOUD_DEPLOY_TOKEN and TINY_CLOUD_URL, pass only the optional file. Defaults to dist/worker.js in the Git root.",
+      "With an operator session, specify the application name. With REGULIK_DEPLOY_TOKEN and REGULIK_URL, pass only the optional file. Defaults to dist/worker.js in the Git root.",
     )
     .option(
       "--create",
@@ -52,13 +52,13 @@ function deployCommand(deps: Dependencies) {
       checkPositional(nameOrFile);
       checkPositional(file);
 
-      const token = Deno.env.get("TINY_CLOUD_DEPLOY_TOKEN");
+      const token = Deno.env.get("REGULIK_DEPLOY_TOKEN");
       const mode = resolveDeployMode({
         ...options,
         nameOrFile,
         file,
         token,
-        base: token === undefined ? undefined : Deno.env.get("TINY_CLOUD_URL"),
+        base: token === undefined ? undefined : Deno.env.get("REGULIK_URL"),
       });
       const output = createOutput(!!options.json);
       if ("error" in mode) return output.fail(errors[mode.error]);

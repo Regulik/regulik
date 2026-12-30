@@ -1,0 +1,13 @@
+{
+  "name": "deploy-smoke",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test.mjs",
+    "typecheck": "tsc --noEmit --allowJs --checkJs --target es2022 --lib es2022,dom,dom.iterable worker.js"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}

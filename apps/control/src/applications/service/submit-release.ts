@@ -14,7 +14,7 @@ export type ArtifactStore = Pick<ArtifactService, "save">;
 export type ReleaseValidation = Pick<ReleaseService, "validate">;
 export type Publication = Pick<
   PublicationService,
-  "begin" | "publish" | "reconcile"
+  "begin" | "publish" | "reconcile" | "status"
 >;
 
 export interface Pipeline {

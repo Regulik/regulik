@@ -7,6 +7,10 @@ import type {
 } from "../domain/deployment.ts";
 
 export interface DeploymentRepository {
+  forRelease(
+    applicationId: RouteManifest["applicationId"],
+    releaseId: RouteManifest["releaseId"],
+  ): Deployment | undefined;
   latest(
     applicationId: RouteManifest["applicationId"],
   ): Deployment | undefined;

@@ -1,3 +1,6 @@
+import { validator } from "hono-openapi";
+import * as v from "valibot";
+import { routeManifest } from "../../../../../../packages/contracts/route-manifest.ts";
 import * as docs from "../../../../../../packages/api/control.ts";
 import type { SessionEnv } from "../../../shared/infra/route/session.ts";
 import type { Hono } from "hono";
@@ -15,8 +18,32 @@ import { releaseHeaders } from "./middleware/release-parameters.ts";
 
 export function deployRoutes(
   api: Hono<SessionEnv>,
-  apps: Pick<ApplicationService, "deploy" | "deployWithToken" | "authenticate">,
+  apps: Pick<
+    ApplicationService,
+    "deploy" | "deployWithToken" | "authenticate" | "releaseStatus"
+  >,
 ): void {
+  api.get(
+    "/v1/releases/:id",
+    docs.releaseStatusRoute,
+    authenticate(apps),
+    validator(
+      "param",
+      v.object({ id: routeManifest.entries.releaseId }),
+      (result) => result.success ? undefined : errorResponse("invalid-request"),
+    ),
+    (c) => {
+      const release = apps.releaseStatus(
+        c.get("deployApplication"),
+        c.req.valid("param").id,
+      );
+      if (!release) return errorResponse("release_not_found");
+
+      c.header("Cache-Control", "no-store");
+      return c.json(release);
+    },
+  );
+
   api.post(
     "/v1/deploy",
     docs.deployWithToken,

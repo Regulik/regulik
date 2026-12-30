@@ -3,6 +3,7 @@ import type { ErrorDefinition } from "./http-status.ts";
 
 type StaticControlErrorKind =
   | ApplicationFailure["error"]
+  | "release_not_found"
   | "unexpected_parameters"
   | "invalid_name"
   | "invalid_bundle"
@@ -125,6 +126,11 @@ export const controlErrors = {
     code: "FORBIDDEN",
     message: "Access is denied.",
     statusCode: "FORBIDDEN",
+  },
+  release_not_found: {
+    code: "RELEASE_NOT_FOUND",
+    message: "No deployment was found for this release.",
+    statusCode: "NOT_FOUND",
   },
   not_found: {
     code: "APPLICATION_NOT_FOUND",

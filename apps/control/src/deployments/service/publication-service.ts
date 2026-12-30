@@ -1,3 +1,4 @@
+import type { ReleaseStatus } from "../../../../../packages/contracts/deployment.ts";
 import * as v from "valibot";
 import {
   type Revision,
@@ -66,6 +67,23 @@ export class PublicationService {
 
   constructor(ports: PublicationPorts) {
     this.#ports = ports;
+  }
+
+  status(
+    applicationId: RouteManifest["applicationId"],
+    releaseId: RouteManifest["releaseId"],
+  ): ReleaseStatus | undefined {
+    const deployment = this.#ports.deployments.forRelease(
+      applicationId,
+      releaseId,
+    );
+    if (!deployment) return undefined;
+
+    return {
+      releaseId,
+      revision: deployment.manifest.revision,
+      status: deployment.status,
+    };
   }
 
   // Remembers the state the operation started from. A retry keeps that state.

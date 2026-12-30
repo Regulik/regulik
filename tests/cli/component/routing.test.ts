@@ -14,8 +14,8 @@ function invoke(args: string[], token?: string) {
     env: {
       ...process.env,
       CI: "1",
-      TINY_CLOUD_DEPLOY_TOKEN: token,
-      TINY_CLOUD_URL: "https://deploy.example.com",
+      REGULIK_DEPLOY_TOKEN: token,
+      REGULIK_URL: "https://deploy.example.com",
     },
   });
 }

@@ -43,7 +43,7 @@ export function tokenDeployFailure(
 ): string {
   if (status === 401) {
     return createUi(terminal).failure(
-      "Check TINY_CLOUD_DEPLOY_TOKEN and TINY_CLOUD_URL.",
+      "Check REGULIK_DEPLOY_TOKEN and REGULIK_URL.",
       "UNAUTHORIZED",
     );
   }

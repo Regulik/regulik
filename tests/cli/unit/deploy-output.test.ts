@@ -107,7 +107,7 @@ test("token deploy 401 explains which environment variables to check", () => {
 
   // Assert
   expect(output.slice(1, -1)).toBe(
-    `  ✗ Check TINY_CLOUD_DEPLOY_TOKEN and TINY_CLOUD_URL.
+    `  ✗ Check REGULIK_DEPLOY_TOKEN and REGULIK_URL.
     UNAUTHORIZED`,
   );
 });

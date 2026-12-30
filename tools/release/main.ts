@@ -85,7 +85,7 @@ function build(p: Platform) {
     targets[p],
     "--no-prompt",
     "--allow-sys=uid",
-    "--allow-env=HOME,XDG_CONFIG_HOME,CI,TINY_CLOUD_DEPLOY_TOKEN,TINY_CLOUD_URL",
+    "--allow-env=HOME,XDG_CONFIG_HOME,CI,REGULIK_DEPLOY_TOKEN,REGULIK_URL",
     "--allow-net",
     "--allow-read",
     "--allow-write",

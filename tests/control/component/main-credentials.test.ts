@@ -139,7 +139,7 @@ test("main.ts initializes installation from credential files and ignores legacy 
       }
     },
     {
-      TINY_CLOUD_URL: "https://env-origin.example.test",
+      REGULIK_URL: "https://env-origin.example.test",
       APPS_DOMAIN: "env-domain.test",
     },
   );

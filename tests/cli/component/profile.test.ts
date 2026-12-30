@@ -888,10 +888,10 @@ test.for(["operator", "token"])(
       args,
       `
     import { main } from "./apps/cli/src/main.ts";
-    Deno.env.delete("TINY_CLOUD_DEPLOY_TOKEN");
+    Deno.env.delete("REGULIK_DEPLOY_TOKEN");
     if ("${mode}" === "token") {
-      Deno.env.set("TINY_CLOUD_URL","${origin}");
-      Deno.env.set("TINY_CLOUD_DEPLOY_TOKEN","test-only");
+      Deno.env.set("REGULIK_URL","${origin}");
+      Deno.env.set("REGULIK_DEPLOY_TOKEN","test-only");
     }
     globalThis.fetch = async (request) => {
       const headers = request.headers;
@@ -1219,7 +1219,7 @@ test("a pending deployment is shown without claiming success", async ({ config }
     ["deploy", "demo", file, "--create"],
     `
     import { main } from "./apps/cli/src/main.ts";
-    Deno.env.delete("TINY_CLOUD_DEPLOY_TOKEN");
+    Deno.env.delete("REGULIK_DEPLOY_TOKEN");
     globalThis.fetch = async () => Response.json({
       application:"demo", releaseId:"rel-12", revision:1, status:"pending",
       url:"https://demo.apps.example.com"
@@ -1247,7 +1247,7 @@ test("an applied deployment succeeds", async ({ config }) => {
     ["deploy", "demo", file, "--create"],
     `
     import { main } from "./apps/cli/src/main.ts";
-    Deno.env.delete("TINY_CLOUD_DEPLOY_TOKEN");
+    Deno.env.delete("REGULIK_DEPLOY_TOKEN");
     globalThis.fetch = async () => Response.json({
       application:"demo", releaseId:"rel-12", revision:1, status:"applied",
       url:"https://demo.apps.example.com"
@@ -1273,7 +1273,7 @@ test("deploy identifies the profile that needs a session", async ({ config }) =>
     ["deploy", "demo", file],
     `
     import {main} from "./apps/cli/src/main.ts";
-    Deno.env.delete("TINY_CLOUD_DEPLOY_TOKEN");
+    Deno.env.delete("REGULIK_DEPLOY_TOKEN");
     await main({version:"0.0.0",commit:"test"});
   `,
   );
@@ -1288,7 +1288,7 @@ test.for([
   {
     reason: "rejected credentials",
     response: 'return Response.json({code:"UNAUTHORIZED"},{status:401});',
-    message: "✗ Check TINY_CLOUD_DEPLOY_TOKEN and TINY_CLOUD_URL.",
+    message: "✗ Check REGULIK_DEPLOY_TOKEN and REGULIK_URL.",
   },
   {
     reason: "transport failure",
@@ -1309,8 +1309,8 @@ test.for([
       ["deploy", file],
       `
     import {main} from "./apps/cli/src/main.ts";
-    Deno.env.set("TINY_CLOUD_DEPLOY_TOKEN","${secret}");
-    Deno.env.set("TINY_CLOUD_URL","${origin}");
+    Deno.env.set("REGULIK_DEPLOY_TOKEN","${secret}");
+    Deno.env.set("REGULIK_URL","${origin}");
     globalThis.fetch=async(request)=>{ ${response} };
     await main({version:"0.0.0",commit:"test"});
   `,
@@ -1395,10 +1395,10 @@ test.for([
       args,
       `
       import { main } from "./apps/cli/src/main.ts";
-      Deno.env.delete("TINY_CLOUD_DEPLOY_TOKEN");
+      Deno.env.delete("REGULIK_DEPLOY_TOKEN");
       if ("${mode}" === "token") {
-        Deno.env.set("TINY_CLOUD_URL", "${origin}");
-        Deno.env.set("TINY_CLOUD_DEPLOY_TOKEN", "test-only");
+        Deno.env.set("REGULIK_URL", "${origin}");
+        Deno.env.set("REGULIK_DEPLOY_TOKEN", "test-only");
       }
       globalThis.fetch = async () => ${response};
       await main({version:"0.0.0",commit:"test"});

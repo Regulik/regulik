@@ -21,15 +21,15 @@ test.for(["text", "json"])(
       encoding: "utf8",
       env: {
         ...process.env,
-        TINY_CLOUD_URL: "https://deploy.example.com",
-        TINY_CLOUD_DEPLOY_TOKEN: secret + "\r\ninvalid",
+        REGULIK_URL: "https://deploy.example.com",
+        REGULIK_DEPLOY_TOKEN: secret + "\r\ninvalid",
       },
     });
 
     // Assert
     expect(result.status).toBe(1);
     expect(result.stdout + result.stderr).not.toContain(secret);
-    const message = "Invalid TINY_CLOUD_DEPLOY_TOKEN";
+    const message = "Invalid REGULIK_DEPLOY_TOKEN";
     expect(result.stderr.trim()).toBe(
       format === "json" ? JSON.stringify({ error: message }) : "✗ " + message,
     );

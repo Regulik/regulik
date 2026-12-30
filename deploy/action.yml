@@ -1,0 +1,28 @@
+name: Deploy to Regulik
+description: Install ruli, publish dist/worker.js and confirm the release
+inputs:
+  url:
+    description: HTTPS origin of the Regulik Control API
+    required: true
+  token:
+    description: Deploy token for the target application
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install ruli
+      id: install
+      shell: bash
+      run: |
+        dir="$(mktemp -d "$RUNNER_TEMP/regulik.XXXXXXXX")"
+        REGULIK_INSTALL_DIR="$dir" sh "$GITHUB_ACTION_PATH/../distribution/install.sh" --no-modify-path
+        echo "binary=$dir/ruli" >> "$GITHUB_OUTPUT"
+
+    - name: Deploy and confirm
+      shell: bash
+      env:
+        RULI_BINARY: ${{ steps.install.outputs.binary }}
+        REGULIK_URL: ${{ inputs.url }}
+        REGULIK_DEPLOY_TOKEN: ${{ inputs.token }}
+      run: node "$GITHUB_ACTION_PATH/deploy.ts"

@@ -10,7 +10,7 @@ export type FailureFormatter = (
   terminal: Terminal,
 ) => string;
 
-function terminal(
+export function terminal(
   stream: Pick<typeof Deno.stdout, "isTerminal"> = Deno.stdout,
 ): Terminal {
   if (!stream.isTerminal()) return { columns: Infinity, color: false };

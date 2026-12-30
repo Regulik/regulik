@@ -3,6 +3,7 @@ import { type Dependencies, help } from "./context.ts";
 import { appCommand } from "./commands/app.ts";
 import { authCommand } from "./commands/auth.ts";
 import { deployCommand } from "./commands/deploy.ts";
+import { serverCommand } from "./commands/server.ts";
 import { hostCommand } from "./commands/host.ts";
 import { domainCommand } from "./commands/domain.ts";
 import { type BuildInfo, versionCommand } from "./commands/version.ts";
@@ -12,6 +13,7 @@ function commandTree(info: BuildInfo, deps: Dependencies) {
     .description("Manage Regulik hosts, sessions and applications.")
     .globalOption("--json", "Print results as JSON.")
     .action(help)
+    .command("server", serverCommand(deps))
     .command("host", hostCommand(deps))
     .command("auth", authCommand(deps))
     .command("domain", domainCommand(deps))

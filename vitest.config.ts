@@ -6,6 +6,7 @@ export default defineConfig({
       provider: "v8",
       include: [
         "main.ts",
+        "deploy/**/*.ts",
         "apps/control/src/**/*.ts",
         "apps/cli/src/*/domain/**/*.ts",
         "apps/gateway/src/**/*.ts",

@@ -202,4 +202,7 @@ jobs:
         run: npm ci
 
       - name: Test OpenAPI contracts
+      - name: Test application routing with Caddy
+        run: deno task test:caddy
+
         run: deno task test:schemathesis

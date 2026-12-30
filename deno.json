@@ -8,6 +8,7 @@
     "test:schemathesis": "node tools/api/main.ts",
     "test:resources": "env npm run test:resources",
     "lint": "deno fmt --check && deno lint && deno check . && env npm run lint:architecture",
+    "test:caddy": "deno test --frozen --allow-run=podman tests/infrastructure/caddy_test.ts",
     "cli:test": "deno test --frozen --allow-read --allow-write --allow-run tests/distribution",
     "cli:build": "deno run --allow-read --allow-write=dist --allow-run --allow-env tools/release/main.ts build",
     "cli:build-all": "deno run --allow-read --allow-write=dist --allow-run --allow-env tools/release/main.ts build-all",

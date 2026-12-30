@@ -16,6 +16,7 @@
     "test:component": "npm run test:cli-http && vitest run tests/*/component/",
     "test:cli-http": "deno test --frozen --allow-net=127.0.0.1 tests/cli/component/http_test.ts",
     "test:integration": "npm run build && vitest run tests/*/integration/",
+    "test:deploy-action": "vitest run tests/actions/",
     "api:generate": "openapi-ts -f packages/api/openapi-ts.config.mjs",
     "api:check": "tmp=$(mktemp -d) && trap 'rm -rf \"$tmp\"' EXIT && API_OUTPUT=\"$tmp\" npm run api:generate && diff -qr packages/api/generated \"$tmp\""
   },

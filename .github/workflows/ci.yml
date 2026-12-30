@@ -141,6 +141,41 @@ jobs:
       - name: Verify CLI
         run: deno task cli:verify
 
+  test-deploy-action:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .nvmrc
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
+        with:
+          deno-version: v2.9.9
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Deploy Action unit and integration tests
+        run: deno task test:deploy-action
+
+      - name: Prepare a local CLI release
+        run: bash tests/actions/support/prepare-release.sh
+
+      - name: Run the composite action
+        uses: ./deploy
+        with:
+          url: https://deploy.example.com
+          token: action-test-token
+
+      - name: Verify exactly one deployment
+        run: test "$(cat "$RUNNER_TEMP/action-result")" = deployed
+
   test:
     runs-on: ubuntu-latest
     steps:
@@ -166,6 +201,9 @@ jobs:
 
       - name: Test CLI
         run: deno task cli:test
+
+      - name: Test application routing with Caddy
+        run: deno task test:caddy
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@04b047e8bb82a0c002c8312c1c880fbc6a999d45
@@ -202,7 +240,4 @@ jobs:
         run: npm ci
 
       - name: Test OpenAPI contracts
-      - name: Test application routing with Caddy
-        run: deno task test:caddy
-
         run: deno task test:schemathesis

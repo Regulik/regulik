@@ -4,9 +4,11 @@ import { profileFiles } from "./hosts/infra/repo/files.ts";
 import { profile } from "./hosts/service/profile.ts";
 import { createOutput } from "./commands/infra/cli/output.ts";
 import type { BuildInfo } from "./commands/infra/cli/commands/version.ts";
+import { LinuxInstaller } from "./server/infra/linux.ts";
 
 export async function main(
   info: BuildInfo,
+  sources?: Record<string, string>,
 ): Promise<void> {
   if (Deno.args[0] === "--version" && Deno.args.length === 1) {
     console.log("ruli " + info.version);
@@ -16,6 +18,7 @@ export async function main(
     const cli = commandTree(info, {
       profile: () => profile(profileFiles()),
       bundle,
+      installer: new LinuxInstaller(info.commit, sources),
     });
 
     if (Deno.args.includes("--json")) cli.throwErrors();

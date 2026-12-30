@@ -4,8 +4,10 @@ import type { profile } from "../../../hosts/service/profile.ts";
 import { parseApplicationName } from "../../domain/application.ts";
 import { controlClient } from "../control-api/client.ts";
 import { createOutput } from "./output.ts";
+import type { Installer } from "../../../server/service/install.ts";
 
 export interface Dependencies {
+  installer: Installer;
   profile: () => ReturnType<typeof profile>;
   bundle: ReadBundle;
 }

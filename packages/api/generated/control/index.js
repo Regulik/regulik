@@ -627,6 +627,17 @@ const applicationsGetApplication = (options) => (options.client ?? client).get({
 	...options
 });
 /**
+* Read the latest deployment of a release owned by the token's application
+*/
+const deploymentsReleaseStatus = (options) => (options.client ?? client).get({
+	security: [{
+		scheme: "bearer",
+		type: "http"
+	}],
+	url: "/v1/releases/{id}",
+	...options
+});
+/**
 * Submit an ESM bundle for the token's application
 */
 const deploymentsDeployWithToken = (options) => (options.client ?? client).post({
@@ -758,4 +769,4 @@ const sessionsGetSession = (options) => (options?.client ?? client).get({
 	url: "/api/auth/get-session",
 	...options
 });
-export { applicationsGetApplication, applicationsListApplications, deploymentsDeployApplication, deploymentsDeployWithToken, deploymentsReconcile, health, installationGetInstallation, installationUpdateInstallation, sessionsGetSession, sessionsSignIn, sessionsSignOut, tokensCreateToken, tokensRotateToken };
+export { applicationsGetApplication, applicationsListApplications, deploymentsDeployApplication, deploymentsDeployWithToken, deploymentsReconcile, deploymentsReleaseStatus, health, installationGetInstallation, installationUpdateInstallation, sessionsGetSession, sessionsSignIn, sessionsSignOut, tokensCreateToken, tokensRotateToken };

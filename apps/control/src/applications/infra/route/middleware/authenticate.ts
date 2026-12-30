@@ -41,8 +41,6 @@ export function authenticate(
   });
 
   return defineMiddleware<DeployEnv>(async (c, next) => {
-    if (c.req.method !== "POST") return await next();
-
     if (
       new URL(c.req.url).search ||
       c.req.header("X-Application-Name") !== undefined ||

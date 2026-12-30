@@ -331,6 +331,11 @@ type Application = {
   tokenGeneration: Generation;
   createdAt: string;
 };
+type ReleaseStatus = {
+  releaseId: string;
+  revision: number;
+  status: 'applied' | 'pending' | 'failed';
+};
 type Deployment = {
   application: string;
   releaseId: string;
@@ -477,6 +482,56 @@ type ApplicationsGetApplicationResponses = {
   200: Application;
 };
 type ApplicationsGetApplicationResponse = ApplicationsGetApplicationResponses[keyof ApplicationsGetApplicationResponses];
+type DeploymentsReleaseStatusData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/releases/{id}';
+};
+type DeploymentsReleaseStatusErrors = {
+  /**
+   * Token deployments cannot specify an application or query parameters. The request is invalid.
+   */
+  400: {
+    code: 'UNEXPECTED_PARAMETERS' | 'INVALID_REQUEST';
+    message: string;
+    statusCode: 'BAD_REQUEST';
+  };
+  /**
+   * Authentication is missing or invalid.
+   */
+  401: {
+    code: 'UNAUTHORIZED';
+    message: string;
+    statusCode: 'UNAUTHORIZED';
+  };
+  /**
+   * No deployment was found for this release.
+   */
+  404: {
+    code: 'RELEASE_NOT_FOUND';
+    message: string;
+    statusCode: 'NOT_FOUND';
+  };
+  /**
+   * An unexpected control plane error occurred.
+   */
+  500: {
+    code: 'INTERNAL_ERROR';
+    message: string;
+    statusCode: 'INTERNAL_SERVER_ERROR';
+  };
+};
+type DeploymentsReleaseStatusError = DeploymentsReleaseStatusErrors[keyof DeploymentsReleaseStatusErrors];
+type DeploymentsReleaseStatusResponses = {
+  /**
+   * Deployment status for this release.
+   */
+  200: ReleaseStatus;
+};
+type DeploymentsReleaseStatusResponse = DeploymentsReleaseStatusResponses[keyof DeploymentsReleaseStatusResponses];
 type DeploymentsDeployWithTokenData = {
   /**
    * Raw JavaScript ESM bundle, 1 to 1,000,000 bytes.
@@ -1383,6 +1438,10 @@ export declare const applicationsListApplications: <ThrowOnError extends boolean
  */
 export declare const applicationsGetApplication: <ThrowOnError extends boolean = false>(options: Options<ApplicationsGetApplicationData, ThrowOnError>) => RequestResult<ApplicationsGetApplicationResponses, ApplicationsGetApplicationErrors, ThrowOnError>;
 /**
+ * Read the latest deployment of a release owned by the token's application
+ */
+export declare const deploymentsReleaseStatus: <ThrowOnError extends boolean = false>(options: Options<DeploymentsReleaseStatusData, ThrowOnError>) => RequestResult<DeploymentsReleaseStatusResponses, DeploymentsReleaseStatusErrors, ThrowOnError>;
+/**
  * Submit an ESM bundle for the token's application
  */
 export declare const deploymentsDeployWithToken: <ThrowOnError extends boolean = false>(options: Options<DeploymentsDeployWithTokenData, ThrowOnError>) => RequestResult<DeploymentsDeployWithTokenResponses, DeploymentsDeployWithTokenErrors, ThrowOnError>;
@@ -1422,4 +1481,4 @@ export declare const sessionsSignOut: <ThrowOnError extends boolean = false>(opt
  * Inspect the current operator session
  */
 export declare const sessionsGetSession: <ThrowOnError extends boolean = false>(options?: Options<SessionsGetSessionData, ThrowOnError>) => RequestResult<SessionsGetSessionResponses, SessionsGetSessionErrors, ThrowOnError>;
-export type { Application, ApplicationsGetApplicationData, ApplicationsGetApplicationError, ApplicationsGetApplicationErrors, ApplicationsGetApplicationResponse, ApplicationsGetApplicationResponses, ApplicationsListApplicationsData, ApplicationsListApplicationsError, ApplicationsListApplicationsErrors, ApplicationsListApplicationsResponse, ApplicationsListApplicationsResponses, ClientOptions, Credentials, Deployment, DeploymentsDeployApplicationData, DeploymentsDeployApplicationError, DeploymentsDeployApplicationErrors, DeploymentsDeployApplicationResponse, DeploymentsDeployApplicationResponses, DeploymentsDeployWithTokenData, DeploymentsDeployWithTokenError, DeploymentsDeployWithTokenErrors, DeploymentsDeployWithTokenResponse, DeploymentsDeployWithTokenResponses, DeploymentsReconcileData, DeploymentsReconcileError, DeploymentsReconcileErrors, DeploymentsReconcileResponse, DeploymentsReconcileResponses, Generation, HealthData, HealthError, HealthErrors, HealthResponse, HealthResponses, InstallationGetInstallationData, InstallationGetInstallationError, InstallationGetInstallationErrors, InstallationGetInstallationResponse, InstallationGetInstallationResponses, InstallationUpdateInstallationData, InstallationUpdateInstallationError, InstallationUpdateInstallationErrors, InstallationUpdateInstallationResponse, InstallationUpdateInstallationResponses, Options, PrimaryDomain, SessionsGetSessionData, SessionsGetSessionError, SessionsGetSessionErrors, SessionsGetSessionResponse, SessionsGetSessionResponses, SessionsSignInData, SessionsSignInError, SessionsSignInErrors, SessionsSignInResponse, SessionsSignInResponses, SessionsSignOutData, SessionsSignOutError, SessionsSignOutErrors, SessionsSignOutResponse, SessionsSignOutResponses, TokenIssued, TokensCreateTokenData, TokensCreateTokenError, TokensCreateTokenErrors, TokensCreateTokenResponse, TokensCreateTokenResponses, TokensRotateTokenData, TokensRotateTokenError, TokensRotateTokenErrors, TokensRotateTokenResponse, TokensRotateTokenResponses };
+export type { Application, ApplicationsGetApplicationData, ApplicationsGetApplicationError, ApplicationsGetApplicationErrors, ApplicationsGetApplicationResponse, ApplicationsGetApplicationResponses, ApplicationsListApplicationsData, ApplicationsListApplicationsError, ApplicationsListApplicationsErrors, ApplicationsListApplicationsResponse, ApplicationsListApplicationsResponses, ClientOptions, Credentials, Deployment, DeploymentsDeployApplicationData, DeploymentsDeployApplicationError, DeploymentsDeployApplicationErrors, DeploymentsDeployApplicationResponse, DeploymentsDeployApplicationResponses, DeploymentsDeployWithTokenData, DeploymentsDeployWithTokenError, DeploymentsDeployWithTokenErrors, DeploymentsDeployWithTokenResponse, DeploymentsDeployWithTokenResponses, DeploymentsReconcileData, DeploymentsReconcileError, DeploymentsReconcileErrors, DeploymentsReconcileResponse, DeploymentsReconcileResponses, DeploymentsReleaseStatusData, DeploymentsReleaseStatusError, DeploymentsReleaseStatusErrors, DeploymentsReleaseStatusResponse, DeploymentsReleaseStatusResponses, Generation, HealthData, HealthError, HealthErrors, HealthResponse, HealthResponses, InstallationGetInstallationData, InstallationGetInstallationError, InstallationGetInstallationErrors, InstallationGetInstallationResponse, InstallationGetInstallationResponses, InstallationUpdateInstallationData, InstallationUpdateInstallationError, InstallationUpdateInstallationErrors, InstallationUpdateInstallationResponse, InstallationUpdateInstallationResponses, Options, PrimaryDomain, ReleaseStatus, SessionsGetSessionData, SessionsGetSessionError, SessionsGetSessionErrors, SessionsGetSessionResponse, SessionsGetSessionResponses, SessionsSignInData, SessionsSignInError, SessionsSignInErrors, SessionsSignInResponse, SessionsSignInResponses, SessionsSignOutData, SessionsSignOutError, SessionsSignOutErrors, SessionsSignOutResponse, SessionsSignOutResponses, TokenIssued, TokensCreateTokenData, TokensCreateTokenError, TokensCreateTokenErrors, TokensCreateTokenResponse, TokensCreateTokenResponses, TokensRotateTokenData, TokensRotateTokenError, TokensRotateTokenErrors, TokensRotateTokenResponse, TokensRotateTokenResponses };

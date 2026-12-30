@@ -1,5 +1,5 @@
 import { randomUUIDv7 } from "node:crypto";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import type { OperationKey } from "../../../../../../packages/contracts/application.ts";
 import type { RouteManifest } from "../../../../../../packages/contracts/route-manifest.ts";
 import type { Database } from "../../../shared/infra/persistence/database.ts";
@@ -13,6 +13,22 @@ export class SqliteDeploymentRepository implements DeploymentRepository {
 
   constructor(db: Database) {
     this.#db = db;
+  }
+
+  forRelease(
+    applicationId: RouteManifest["applicationId"],
+    releaseId: RouteManifest["releaseId"],
+  ): Deployment | undefined {
+    const row = this.#db.select().from(deployments)
+      .where(and(
+        eq(deployments.applicationId, applicationId),
+        eq(deployments.releaseId, releaseId),
+      ))
+      .orderBy(desc(deployments.revision))
+      .limit(1)
+      .get();
+
+    return row && toDeployment(row);
   }
 
   latest(

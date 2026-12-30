@@ -1,3 +1,4 @@
+import { contract } from "../../support/openapi.ts";
 import * as v from "valibot";
 import {
   controlOrigin as originSchema,
@@ -1134,4 +1135,62 @@ test("deploys of different applications overlap without conflict", async ({ clou
 
   // Assert
   expect(responses.map((response) => response.status)).toEqual([201, 201]);
+});
+
+test("a deploy token can read its own release without a session", async ({ cloud }) => {
+  // Arrange
+  const { token } =
+    await (await cloud.request("/demo/token?create=true", "POST")).json();
+  const { releaseId } = await (await cloud.request("/demo/deploy", "POST"))
+    .json();
+
+  // Act
+  const response = await cloud.api.request("/v1/releases/" + releaseId, {
+    headers: { Authorization: "Bearer " + token },
+  });
+
+  // Assert
+  expect(response.status).toBe(200);
+  expect(response.headers.get("Cache-Control")).toBe("no-store");
+  await contract("control").response(
+    "get",
+    "/v1/releases/{id}",
+    response.clone(),
+  );
+  expect(await response.json()).toEqual({
+    releaseId,
+    revision: 1,
+    status: "applied",
+  });
+});
+
+test("a different application's token cannot discover a release", async ({ cloud }) => {
+  // Arrange
+  const { token } =
+    await (await cloud.request("/other/token?create=true", "POST")).json();
+  const { releaseId } =
+    await (await cloud.request("/demo/deploy?create=true", "POST")).json();
+
+  // Act
+  const response = await cloud.api.request("/v1/releases/" + releaseId, {
+    headers: { Authorization: "Bearer " + token },
+  });
+
+  // Assert
+  expect(response.status).toBe(404);
+  expect(await response.json()).toMatchObject({ code: "RELEASE_NOT_FOUND" });
+});
+
+test("operator cookies cannot replace a deploy token for release status", async ({ cloud }) => {
+  // Arrange
+  const { releaseId } =
+    await (await cloud.request("/demo/deploy?create=true", "POST")).json();
+
+  // Act
+  const response = await cloud.api.request("/v1/releases/" + releaseId, {
+    headers: { Cookie: "session=test" },
+  });
+
+  // Assert
+  expect(response.status).toBe(401);
 });

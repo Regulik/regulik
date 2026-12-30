@@ -1,3 +1,4 @@
+import type { ReleaseStatus } from "../../../../../packages/contracts/deployment.ts";
 import type { SessionCheck } from "../../shared/service/session.ts";
 import { timingSafeEqual } from "node:crypto";
 import type {
@@ -69,6 +70,13 @@ export class ApplicationService {
       session,
       upload,
     );
+  }
+
+  releaseStatus(
+    application: ApplicationView,
+    releaseId: ReleaseStatus["releaseId"],
+  ): ReleaseStatus | undefined {
+    return this.#pipeline.publication.status(application.id, releaseId);
   }
 
   deployWithToken(

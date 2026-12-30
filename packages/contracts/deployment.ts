@@ -19,3 +19,14 @@ export const deploymentResult = v.pipe(
 );
 
 export type DeploymentResult = v.InferOutput<typeof deploymentResult>;
+
+export const releaseStatus = v.pipe(
+  v.strictObject({
+    releaseId,
+    revision,
+    status: v.picklist(["applied", "pending", "failed"]),
+  }),
+  v.metadata({ ref: "ReleaseStatus" }),
+);
+
+export type ReleaseStatus = v.InferOutput<typeof releaseStatus>;

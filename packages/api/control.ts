@@ -11,7 +11,7 @@ import {
   resolver,
 } from "hono-openapi";
 import { failureDetail } from "../contracts/failure-detail.ts";
-import { deploymentResult } from "../contracts/deployment.ts";
+import { deploymentResult, releaseStatus } from "../contracts/deployment.ts";
 import { controlErrors } from "../contracts/control-error.ts";
 import { failure, json } from "./response.ts";
 
@@ -372,5 +372,20 @@ export const deployWithToken = describeRoute({
     ),
     ...error("unauthorized"),
     ...deploymentResponses,
+  },
+});
+
+export const releaseStatusRoute = describeRoute({
+  operationId: "Deployments_releaseStatus",
+  summary:
+    "Read the latest deployment of a release owned by the token's application",
+  tags: ["Deployments"],
+  security: [{ DeployToken: [] }],
+  responses: {
+    200: json(releaseStatus, "Deployment status for this release."),
+    ...error("unexpected_parameters", "invalid-request"),
+    ...error("unauthorized"),
+    ...error("release_not_found"),
+    ...error("internal-error"),
   },
 });

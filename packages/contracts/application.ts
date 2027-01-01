@@ -1,7 +1,7 @@
 import type { Hostname, Revision, RouteManifest } from "./route-manifest.ts";
 import * as v from "valibot";
 
-const reserved = new Set([
+export const reservedApplicationNames: ReadonlySet<string> = new Set([
   "admin",
   "api",
   "apps",
@@ -20,7 +20,7 @@ const reserved = new Set([
 export const applicationName = v.pipe(
   v.string(),
   v.regex(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/),
-  v.check((name) => !reserved.has(name)),
+  v.check((name) => !reservedApplicationNames.has(name)),
   v.brand("ApplicationName"),
 );
 

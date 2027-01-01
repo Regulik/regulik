@@ -1,21 +1,10 @@
 import * as v from "valibot";
-import { hostname } from "../../../../../packages/contracts/route-manifest.ts";
+import {
+  overlapsApplications,
+  serverConfiguration,
+} from "../../../../../packages/contracts/server-configuration.ts";
 
-const fields = {
-  deployHostname: hostname,
-  applicationsDomain: v.pipe(
-    hostname,
-    v.check((name) => v.is(hostname, "app." + name)),
-  ),
-  adminEmail: v.pipe(
-    v.string(),
-    v.email(),
-    v.maxLength(254),
-    v.regex(/^[a-zA-Z0-9._+%-]+@[a-zA-Z0-9.-]+$/),
-  ),
-};
-
-export const configuration = v.strictObject(fields);
+export const configuration = serverConfiguration;
 export const input = v.strictObject({
   ...v.partial(configuration).entries,
   passwordFile: v.optional(
@@ -60,10 +49,7 @@ export function validate(answers: Answers, initialized: boolean):
   }
 
   const config = result.output;
-  if (
-    config.deployHostname === config.applicationsDomain ||
-    config.deployHostname.endsWith("." + config.applicationsDomain)
-  ) {
+  if (overlapsApplications(config)) {
     return { error: "deployHostname overlaps applicationsDomain" };
   }
 

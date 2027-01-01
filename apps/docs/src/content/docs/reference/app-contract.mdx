@@ -1,0 +1,32 @@
+---
+title: App contract
+description: What a Regulik application is, its limits and what the platform does not provide.
+---
+
+import NameChecker from "../../../components/NameChecker.astro";
+
+An application is **one ESM file** with a default export that has a `fetch`
+method. No platform SDK is required; Hono and other Fetch API libraries work
+when bundled in.
+
+```js
+export default {
+  fetch(request) {
+    return new Response("OK");
+  },
+};
+```
+
+## Limits
+
+{/* generated:limits */}
+
+| Limit | Value |
+| --- | --- |
+| Bundle size | 1,000,000 bytes |
+| Compatibility date | `2026-12-16` by default and at most |
+| Health check | `/_platform/health` answers 2xx within 5 seconds, no redirects |
+
+{/* /generated */}
+
+<NameChecker />

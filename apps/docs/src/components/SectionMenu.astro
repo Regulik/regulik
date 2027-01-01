@@ -1,0 +1,79 @@
+---
+// Pages without a sidebar have no menu of their own. On narrow screens this one
+// holds the sections, the theme switch and the repository.
+import { Icon } from "@astrojs/starlight/components";
+import SectionLinks from "./SectionLinks.astro";
+import ThemeToggle from "./ThemeToggle.astro";
+---
+
+<div class="section-menu">
+  <button type="button" popovertarget="section-menu">
+    <Icon name="bars" />
+    <span class="sr-only">Menu</span>
+  </button>
+  <div id="section-menu" popover>
+    <SectionLinks />
+    <div class="preferences">
+      <a href="https://github.com/Regulik/regulik">GitHub</a>
+      <ThemeToggle />
+    </div>
+  </div>
+</div>
+
+<style>
+  button {
+    position: fixed;
+    top: calc((var(--sl-nav-height) - var(--sl-menu-button-size)) / 2);
+    inset-inline-end: var(--sl-nav-pad-x);
+    display: flex;
+    width: var(--sl-menu-button-size);
+    height: var(--sl-menu-button-size);
+    padding: 0.5rem;
+    border: 0;
+    border-radius: 50%;
+    background: var(--sl-color-white);
+    color: var(--sl-color-black);
+    cursor: pointer;
+  }
+  [popover] {
+    position: fixed;
+    inset: var(--sl-nav-height) 0 auto;
+    width: 100%;
+    margin: 0;
+    padding: 1.5rem var(--sl-nav-pad-x);
+    border: 0;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-bg-nav);
+    color: var(--sl-color-white);
+  }
+  [popover] :global(.section-links) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    font-size: var(--sl-text-lg);
+  }
+  .preferences {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--sl-color-gray-5);
+    padding-top: 1rem;
+  }
+  .preferences a {
+    color: var(--sl-color-white);
+  }
+  @media (min-width: 72rem) {
+    .section-menu {
+      display: none;
+    }
+  }
+  /* Room for the button next to the search icon. */
+  @media (max-width: 71.99rem) {
+    :global(html:not([data-has-sidebar]) header.header) {
+      padding-inline-end: calc(
+        var(--sl-nav-gap) + var(--sl-nav-pad-x) + var(--sl-menu-button-size)
+      );
+    }
+  }
+</style>

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "server-install",
+    "title": "Install",
+    "command": "ruli server install",
+    "output": "  ● Regulik                                    Ready\n    https://deploy.example.com\n\n  ✓ Server installed\n\n  Connect from your computer\n    $ ruli host add my-regulik --url https://deploy.example.com\n    $ ruli auth login",
+    "ansi": "  \u001b[32m●\u001b[0m \u001b[1mRegulik\u001b[0m                                    \u001b[32mReady\u001b[0m\n    \u001b[36m\u001b]8;;https://deploy.example.com\u001b\\https://deploy.example.com\u001b]8;;\u001b\\\u001b[0m\n\n  \u001b[32m✓\u001b[0m \u001b[1mServer installed\u001b[0m\n\n  \u001b[1mConnect from your computer\u001b[0m\n    \u001b[36m$ ruli host add my-regulik --url https://deploy.example.com\u001b[0m\n    \u001b[36m$ ruli auth login\u001b[0m"
+  },
+  {
+    "id": "host-list",
+    "title": "Hosts",
+    "command": "ruli host list",
+    "output": "  Hosts                                    1 total\n\n  NAME        STATUS    URL\n  my-regulik  ● Active  https://deploy.example.com",
+    "ansi": "  \u001b[1mHosts\u001b[0m                                    \u001b[2m1 total\u001b[0m\n\n\u001b[2m  NAME        STATUS    URL\u001b[0m\n  \u001b[1mmy-regulik\u001b[0m  \u001b[32m● Active\u001b[0m  \u001b[36m\u001b]8;;https://deploy.example.com\u001b\\https://deploy.example.com\u001b]8;;\u001b\\\u001b[0m"
+  },
+  {
+    "id": "token-create",
+    "title": "Token",
+    "command": "ruli app token create demo --create",
+    "output": "  ○ demo                                  Registered\n    https://demo.apps.example.com\n\n  ✓ Deploy token created\n    Generation 1\n\n  Save this token now. It will not be shown again.\n\n    <your-86-character-deploy-token>",
+    "ansi": "  \u001b[2m○\u001b[0m \u001b[1mdemo\u001b[0m                                  \u001b[2mRegistered\u001b[0m\n    \u001b[36m\u001b]8;;https://demo.apps.example.com\u001b\\https://demo.apps.example.com\u001b]8;;\u001b\\\u001b[0m\n\n  \u001b[32m✓\u001b[0m \u001b[1mDeploy token created\u001b[0m\n\u001b[2m    Generation 1\u001b[0m\n\n  \u001b[33mSave this token now. It will not be shown again.\u001b[0m\n\n    <your-86-character-deploy-token>"
+  },
+  {
+    "id": "deploy",
+    "title": "Deploy",
+    "command": "ruli deploy demo ./dist/worker.js",
+    "output": "  demo\n    https://demo.apps.example.com\n\n  ✓ Applied\n\n  Deployment\n    Revision       1\n    Release        019b7a10-4c2e-7d31-9a55-1f0c8e2b6a47",
+    "ansi": "  \u001b[1mdemo\u001b[0m\n    \u001b[36m\u001b]8;;https://demo.apps.example.com\u001b\\https://demo.apps.example.com\u001b]8;;\u001b\\\u001b[0m\n\n  \u001b[32m✓\u001b[0m \u001b[1mApplied\u001b[0m\n\n  \u001b[1mDeployment\u001b[0m\n\u001b[2m    Revision       \u001b[0m1\n\u001b[2m    Release        \u001b[0m019b7a10-4c2e-7d31-9a55-1f0c8e2b6a47"
+  },
+  {
+    "id": "app-status",
+    "title": "Status",
+    "command": "ruli app status demo",
+    "output": "  ● demo                                       Ready\n    https://demo.apps.example.com\n\n  Deployment\n    Revision       1\n    Release        019b7a10-4c2e-7d31-9a55-1f0c8e2b6a47\n\n  Application\n    ID             019b7a10-1111-7000-8000-000000000001\n    Domain         ○ Pending\n    Created        30 Dec 2026, 12:00 UTC\n    Token gen.     1",
+    "ansi": "  \u001b[32m●\u001b[0m \u001b[1mdemo\u001b[0m                                       \u001b[32mReady\u001b[0m\n    \u001b[36m\u001b]8;;https://demo.apps.example.com\u001b\\https://demo.apps.example.com\u001b]8;;\u001b\\\u001b[0m\n\n  \u001b[1mDeployment\u001b[0m\n\u001b[2m    Revision       \u001b[0m1\n\u001b[2m    Release        \u001b[0m019b7a10-4c2e-7d31-9a55-1f0c8e2b6a47\n\n  \u001b[1mApplication\u001b[0m\n\u001b[2m    ID             \u001b[0m019b7a10-1111-7000-8000-000000000001\n\u001b[2m    Domain         \u001b[0m○ Pending\n\u001b[2m    Created        \u001b[0m30 Dec 2026, 12:00 UTC\n\u001b[2m    Token gen.     \u001b[0m1"
+  },
+  {
+    "id": "app-list",
+    "title": "List",
+    "command": "ruli app list",
+    "output": "  Applications                                       1 total\n\n  NAME  STATUS        REVISION  DOMAIN      URL\n  demo  ● Ready              1  ○ Pending   https://demo.apps.example.com\n\n  1 ready · 0 registered",
+    "ansi": "  \u001b[1mApplications\u001b[0m                                       \u001b[2m1 total\u001b[0m\n\n\u001b[2m  NAME  STATUS        REVISION  DOMAIN      URL\u001b[0m\n  \u001b[1mdemo\u001b[0m  \u001b[32m● Ready\u001b[0m              1  \u001b[2m○ Pending\u001b[0m   \u001b[36m\u001b]8;;https://demo.apps.example.com\u001b\\https://demo.apps.example.com\u001b]8;;\u001b\\\u001b[0m\n\n\u001b[2m  1 ready · 0 registered\u001b[0m"
+  }
+]

@@ -1,0 +1,60 @@
+---
+// A recorded session: the output comes from ruli's own formatters.
+import samples from "../data/transcripts.json";
+import { ansiSegments, termClass } from "../lib/ansi.ts";
+
+const order = ["server-install", "token-create", "deploy", "app-status"];
+const steps = order.map((id) => samples.find((sample) => sample.id === id)!);
+---
+
+<terminal-player class="rg-widget not-content">
+  <div role="group" aria-label="Steps of a ruli session">
+    {
+      steps.map((step, index) => (
+        <button type="button" aria-pressed={index === 0 ? "true" : "false"}>
+          {index + 1}. {step.title}
+        </button>
+      ))
+    }
+  </div>
+  {
+    steps.map((step, index) => (
+      <pre tabindex="0" hidden={index !== 0}><code><span class="term-red">$ </span><span class="term-bold">{step.command}</span>{"\n\n"}{ansiSegments(step.ansi).map(({ text, style }) => (
+        <span class={termClass(style)}>{text}</span>
+      ))}</code></pre>
+    ))
+  }
+</terminal-player>
+
+<script>
+  customElements.define(
+    "terminal-player",
+    class extends HTMLElement {
+      connectedCallback() {
+        const buttons = [...this.querySelectorAll("button")];
+        const screens = [...this.querySelectorAll("pre")];
+
+        buttons.forEach((button, index) => {
+          button.addEventListener("click", () => {
+            buttons.forEach((other, i) => {
+              other.setAttribute("aria-pressed", String(i === index));
+              screens[i]!.hidden = i !== index;
+            });
+          });
+        });
+      }
+    },
+  );
+</script>
+
+<style>
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem clamp(0.5rem, 3vw, 1.5rem);
+    margin-bottom: 0.75rem;
+  }
+  pre {
+    min-height: 16rem;
+  }
+</style>

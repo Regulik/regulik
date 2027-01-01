@@ -1,0 +1,59 @@
+---
+import Default from "@astrojs/starlight/components/Footer.astro";
+import { versionRef } from "../lib/version.ts";
+
+const repository = "https://github.com/Regulik/regulik";
+
+const links = [
+  ["GitHub", repository],
+  ["Report an issue", repository + "/issues/new"],
+  ["Manifesto", "/manifesto/"],
+  ["llms.txt", "/llms.txt"],
+  ["Apache-2.0", repository + "/blob/main/LICENSE"],
+  [__DOCS_VERSION__, repository + "/tree/" + versionRef(__DOCS_VERSION__)],
+];
+---
+
+<Default><slot /></Default>
+<div class="site-footer" data-pagefind-ignore>
+  <p>
+    <strong>Run only trusted apps.</strong> CPU and subrequest limits are not
+    enforced yet. <a href="/explanation/trust-model/">Trust model</a>
+  </p>
+  <nav aria-label="Project links">
+    {links.map(([label, href]) => <a href={href}>{label}</a>)}
+  </nav>
+</div>
+
+<style>
+  .site-footer {
+    margin-top: 2rem;
+    border-top: 1px solid var(--sl-color-gray-5);
+    padding-top: 1.25rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+  strong,
+  a {
+    color: var(--sl-color-white);
+  }
+  a {
+    text-decoration: underline;
+    text-decoration-color: var(--rg-signal);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
+  }
+  a:hover {
+    text-decoration-thickness: 4px;
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin-top: 1rem;
+  }
+  /* Markdown spacing must not push the links apart. */
+  nav a {
+    margin: 0;
+  }
+</style>

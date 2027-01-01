@@ -1,0 +1,28 @@
+---
+title: Route manifest
+description: The file the Gateway reads to find a release, with a live validator.
+---
+
+import ManifestBuilder from "../../../components/ManifestBuilder.astro";
+
+Control publishes one manifest per hostname as `routes/<hostname>.json`, and the
+Gateway serves what it describes. You never write it during normal use; it helps
+when you debug a server or run the Gateway alone.
+
+| Field | Meaning |
+| --- | --- |
+| `schemaVersion` | Always `1`. |
+| `applicationId` | Application identifier. |
+| `hostname` | Lowercase DNS name with at least two labels, up to 250 characters. |
+| `releaseId` | Release identifier. |
+| `artifactHash` | SHA-256 of the bundle bytes; the bundle is `artifacts/sha256/<hash>.js`. |
+| `compatibilityDate` | `workerd` compatibility date. |
+| `compatibilityFlags` | Must be empty. |
+| `revision` | Grows with each publication. |
+
+## Try it
+
+Pick a bundle to check its size and hash, then edit the manifest. The check runs
+the same schema as the server, in your browser. The file is not uploaded.
+
+<ManifestBuilder />

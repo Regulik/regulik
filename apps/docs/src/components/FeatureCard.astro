@@ -1,0 +1,41 @@
+---
+// A home page card with a Solid icon from the brand kit: 32 px, 16 px from the
+// heading, straight on the page background.
+import type { ComponentProps } from "astro/types";
+import FeatureIcon from "./FeatureIcon.astro";
+
+interface Props {
+  title: string;
+  icon: ComponentProps<typeof FeatureIcon>["name"];
+}
+
+const { title, icon } = Astro.props;
+---
+
+<article>
+  <p class="title not-content">
+    <FeatureIcon name={icon} size={32} />
+    <span>{title}</span>
+  </p>
+  <div><slot /></div>
+</article>
+
+<style>
+  article {
+    border: 1px solid var(--sl-color-gray-5);
+    padding: clamp(1rem, 3vw, 2rem);
+  }
+  .title {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    color: var(--sl-color-white);
+    font-family: "Space Grotesk", "Inter", sans-serif;
+    font-size: var(--sl-text-h4);
+    font-weight: 700;
+    line-height: var(--sl-line-height-headings);
+  }
+  div {
+    margin-top: 1rem;
+  }
+</style>

@@ -1,0 +1,26 @@
+---
+title: Setup planner
+description: Enter your domain and app name, get the DNS records, commands and GitHub settings to copy.
+---
+
+import SetupPlanner from "../../../components/SetupPlanner.astro";
+
+Enter your own names to get every setup step with the values filled in. Nothing
+leaves your browser and nothing runs until you copy a command.
+
+<SetupPlanner />
+
+## Check each step
+
+1. **DNS.** `dig +short deploy.example.com` and `dig +short any-name.apps.example.com`
+   both print the address of your VM.
+2. **Server.** `ruli server install` ends with **Server installed**.
+3. **Sign-in.** `ruli app list` answers without an error.
+4. **App.** `curl https://demo.apps.example.com/_platform/health` prints your
+   health response.
+
+## Next steps
+
+- Do it once by hand: [run your own server](/tutorials/run-a-server/), then
+  [deploy your first app](/tutorials/first-app/).
+- Let an agent write the app: [build with an agent](/tutorials/build-with-an-agent/).

@@ -1,0 +1,42 @@
+---
+import { isCurrent, sections } from "../lib/sections.ts";
+
+const { id } = Astro.locals.starlightRoute;
+---
+
+<nav class="section-links" aria-label="Sections">
+  {
+    sections.map((section) => (
+      <a
+        href={section.href}
+        aria-current={isCurrent(section, id) ? "true" : undefined}
+      >
+        {section.label}
+      </a>
+    ))
+  }
+</nav>
+
+<style>
+  .section-links {
+    display: flex;
+    gap: 1.25rem;
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+  }
+  a {
+    margin: 0;
+    border-bottom: 2px solid transparent;
+    color: var(--sl-color-gray-2);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  a:hover {
+    color: var(--sl-color-white);
+    border-bottom-color: var(--sl-color-gray-4);
+  }
+  a[aria-current] {
+    color: var(--sl-color-white);
+    border-bottom-color: var(--rg-signal);
+  }
+</style>

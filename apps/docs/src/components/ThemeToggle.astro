@@ -1,0 +1,97 @@
+---
+// Replaces Starlight's three-state theme select. It keeps the same storage key,
+// so Starlight's ThemeProvider applies the theme before the first paint.
+import { Icon } from "@astrojs/starlight/components";
+---
+
+<theme-toggle>
+  <button type="button" role="switch" aria-checked="true" aria-label="Dark theme">
+    <span class="thumb" aria-hidden="true">
+      <Icon name="sun" class="sun" />
+      <Icon name="moon" class="moon" />
+    </span>
+  </button>
+</theme-toggle>
+
+<script>
+  import { type Theme, toggleTheme } from "../lib/theme.ts";
+
+  const key = "starlight-theme";
+  const prefersLight = matchMedia("(prefers-color-scheme: light)");
+  const system = (): Theme => prefersLight.matches ? "light" : "dark";
+  const current = (): Theme =>
+    document.documentElement.dataset.theme === "light" ? "light" : "dark";
+
+  // The header and the mobile menu each have a switch.
+  function show(theme: Theme) {
+    document.documentElement.dataset.theme = theme;
+    for (const button of document.querySelectorAll("theme-toggle button")) {
+      button.setAttribute("aria-checked", String(theme === "dark"));
+    }
+  }
+
+  prefersLight.addEventListener("change", () => {
+    if (!localStorage.getItem(key)) show(system());
+  });
+
+  customElements.define(
+    "theme-toggle",
+    class extends HTMLElement {
+      connectedCallback() {
+        show(current());
+        this.querySelector("button")!.addEventListener("click", () => {
+          const next = toggleTheme(current(), system());
+          localStorage.setItem(key, next.stored);
+          show(next.theme);
+        });
+      }
+    },
+  );
+</script>
+
+<style>
+  /* The mobile menu footer stretches its items. */
+  theme-toggle {
+    display: flex;
+    align-items: center;
+  }
+  button {
+    position: relative;
+    display: block;
+    width: 2.75rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 1px solid var(--sl-color-gray-4);
+    background: var(--sl-color-gray-6);
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--sl-color-white);
+  }
+  .thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    display: grid;
+    place-items: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    background: var(--sl-color-white);
+    color: var(--sl-color-black);
+    font-size: 0.8rem;
+    transition: transform 0.2s;
+  }
+  /* Driven by the theme itself, so the thumb is right before scripts run. */
+  :global([data-theme="dark"]) .thumb {
+    transform: translateX(1.25rem);
+  }
+  :global([data-theme="dark"]) .thumb :global(.sun),
+  :global([data-theme="light"]) .thumb :global(.moon) {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .thumb {
+      transition: none;
+    }
+  }
+</style>

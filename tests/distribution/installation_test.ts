@@ -96,6 +96,19 @@ Deno.test("latest installs into a new local bin directory without modifying the 
   );
 });
 
+Deno.test("latest accepts a version with leading zeros", () => {
+  // Arrange
+  using f = fixture();
+  f.release("2027.01.01");
+
+  // Act
+  const result = f.install([], "2027.01.01");
+
+  // Assert
+  assert.equal(result.code, 0, result.stderr);
+  assert.match(Deno.readTextFileSync(f.bin), /2027\.01\.01/);
+});
+
 Deno.test("reinstalling a pinned version preserves its inode", () => {
   // Arrange
   using f = fixture();

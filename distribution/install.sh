@@ -3,7 +3,7 @@ set -eu
 
 fail() { printf 'ruli: %s\n' "$*" >&2; exit 1; }
 valid_version() {
-  printf '%s\n' "$1" | awk 'NR != 1 || !/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/ {exit 1}'
+  printf '%s\n' "$1" | awk 'NR != 1 || !/^[0-9]+\.[0-9]+\.[0-9]+$/ {exit 1}'
 }
 download() {
   curl -q -fsSL --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 15 --max-time 300 -o "$2" "$1"

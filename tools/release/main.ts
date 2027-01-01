@@ -54,7 +54,7 @@ const tag = Deno.env.get("GITHUB_REF_TYPE") === "tag"
   : tags.find((t) => /^v\d+\.\d+\.\d+$/.test(t));
 if (
   tag &&
-  (!/^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(tag) ||
+  (!/^v\d+\.\d+\.\d+$/.test(tag) ||
     !tags.includes(tag))
 ) throw new Error("Expected a vX.Y.Z tag on HEAD");
 const version = tag?.slice(1) ?? "0.0.0";

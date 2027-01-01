@@ -16,6 +16,11 @@ after you confirm.
 
 Run the same command again to update.
 
+By default, macOS builds use an ad-hoc signature and skip Apple notarization.
+If you download the archive in a browser, Gatekeeper may block the first launch.
+The installer's `--verify-signature` option checks the release with Sigstore
+independently of Apple's checks.
+
 ## Options
 
 Pass options after `sh -s --`:

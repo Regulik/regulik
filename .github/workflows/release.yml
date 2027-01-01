@@ -75,8 +75,9 @@ jobs:
         with:
           deno-version: v2.9.9
       - run: deno task cli:build --platform "$PLATFORM"
+      # Keep Deno's ad-hoc signature unless Developer ID and notarization are enabled.
       - name: Sign macOS executable
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && vars.APPLE_SIGNING_ENABLED == 'true'
         env:
           P12: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
           PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -97,9 +98,11 @@ jobs:
           security list-keychains -d user -s "$chain"
           exe="dist/$PLATFORM/ruli"
           codesign --force --keychain "$chain" --sign "${IDENTITY:?}" --timestamp --options runtime --entitlements distribution/entitlements.plist "$exe"
-          codesign --verify --strict "$exe"
-      - name: Notarize macOS executable
+      - name: Verify macOS executable signature
         if: runner.os == 'macOS'
+        run: codesign --verify --strict "dist/$PLATFORM/ruli"
+      - name: Notarize macOS executable
+        if: runner.os == 'macOS' && vars.APPLE_SIGNING_ENABLED == 'true'
         timeout-minutes: 20
         env:
           KEY: ${{ secrets.APPLE_API_KEY_BASE64 }}

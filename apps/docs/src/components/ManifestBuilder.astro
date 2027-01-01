@@ -1,0 +1,57 @@
+<manifest-builder class="rg-widget not-content">
+  <label for="bundle-file">Bundle, for example dist/worker.js</label>
+  <input id="bundle-file" type="file" accept=".js,.mjs" />
+  <p data-report aria-live="polite">No file chosen.</p>
+  <label for="manifest">Manifest</label>
+  <textarea id="manifest" rows="12" spellcheck="false"></textarea>
+  <pre data-issues aria-live="polite"></pre>
+</manifest-builder>
+
+<script>
+  import {
+    checkManifest,
+    inspectBundle,
+    sampleManifest,
+  } from "../lib/bundle-check.ts";
+
+  customElements.define(
+    "manifest-builder",
+    class extends HTMLElement {
+      connectedCallback() {
+        const file = this.querySelector("input")!;
+        const report = this.querySelector("[data-report]")!;
+        const manifest = this.querySelector("textarea")!;
+        const issues = this.querySelector("[data-issues]")!;
+        const validate = () => {
+          const found = checkManifest(manifest.value);
+          issues.textContent = found.length
+            ? found.map((issue) => "✗ " + issue).join("\n")
+            : "✓ The manifest is valid.";
+        };
+
+        manifest.value = sampleManifest("0".repeat(64));
+        manifest.addEventListener("input", validate);
+        file.addEventListener("change", async () => {
+          const chosen = file.files?.[0];
+          if (!chosen) return;
+
+          const bytes = new Uint8Array(await chosen.arrayBuffer());
+          const { size, hash, problems } = await inspectBundle(bytes);
+          report.textContent = `${size.toLocaleString("en-US")} bytes. ` +
+            (problems.length
+              ? "✗ " + problems.join(" ")
+              : "✓ Within limits. SHA-256 " + hash);
+          manifest.value = sampleManifest(hash);
+          validate();
+        });
+        validate();
+      }
+    },
+  );
+</script>
+
+<style>
+  [data-report] {
+    overflow-wrap: anywhere;
+  }
+</style>

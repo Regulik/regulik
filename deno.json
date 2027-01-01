@@ -18,7 +18,13 @@
     "cli:install": "deno run --allow-read --allow-write=dist --allow-run --allow-env tools/release/main.ts install",
     "api:generate": "env npm run api:generate",
     "api:check": "env npm run api:check",
-    "api:docs": "deno run --allow-net=127.0.0.1 --allow-read --allow-env --allow-ffi tools/api-docs/main.ts"
+    "api:docs": "deno run --allow-net=127.0.0.1 --allow-read --allow-env --allow-ffi tools/api-docs/main.ts",
+    "docs:install": "npm --prefix apps/docs ci",
+    "docs:dev": "npm --prefix apps/docs run dev",
+    "docs:generate": "deno run --frozen --allow-read --allow-write=apps/docs --allow-env tools/docs/generate.ts",
+    "docs:check": "deno run --frozen --allow-read --allow-env tools/docs/generate.ts --check",
+    "docs:build": "env npm run docs:build",
+    "docs:test": "env npm run test:docs"
   },
   "fmt": {
     "include": [
@@ -74,6 +80,17 @@
     ]
   },
   "exclude": [
-    "dist/"
+    "dist/",
+    "apps/docs/.astro/",
+    "apps/docs/dist/",
+    "apps/docs/astro.config.mjs",
+    "apps/docs/node_modules/",
+    "apps/docs/scripts/social.ts",
+    "apps/docs/src/routeData.ts",
+    "apps/docs/src/content.config.ts",
+    "apps/docs/src/data/",
+    "apps/docs/src/env.d.ts",
+    "apps/docs/src/terminal-colors.ts",
+    "apps/docs/tsconfig.json"
   ]
 }

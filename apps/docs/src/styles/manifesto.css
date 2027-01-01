@@ -1,0 +1,159 @@
+/* The manifesto spread of the brand book: charcoal on Signal Red in both
+   themes, the headline on the left, a rule and the text on the right. */
+html:has(meta[name="rg-layout"][content="manifesto"]) {
+  main {
+    /* Everything inside reads as charcoal, whatever the site theme is. */
+    --sl-color-white: var(--rg-ink);
+    --sl-color-text: var(--rg-ink);
+    --sl-color-gray-1: var(--rg-ink);
+    --sl-color-gray-2: var(--rg-ink);
+    --sl-color-gray-3: var(--rg-ink);
+    --sl-color-text-accent: var(--rg-ink);
+    background: var(--rg-signal);
+    color: var(--rg-ink);
+    min-height: calc(100vh - var(--sl-nav-height));
+  }
+
+  main :focus-visible {
+    outline-color: var(--rg-ink);
+  }
+
+  .hero {
+    display: block;
+    padding-block: 0;
+  }
+
+  .hero .stack,
+  .hero .copy {
+    align-items: flex-start;
+    text-align: start;
+    gap: 2rem;
+  }
+
+  .hero h1 {
+    max-width: 5.6em;
+    color: var(--rg-ink);
+    font-size: clamp(3rem, 7vw, 5.5rem);
+    line-height: 0.98;
+    text-transform: uppercase;
+  }
+
+  .hero .tagline {
+    order: -1;
+    color: var(--rg-ink);
+    font-family: var(--__sl-font-mono);
+    font-size: var(--sl-text-sm);
+    text-transform: uppercase;
+  }
+
+  .hero .actions {
+    justify-content: flex-start;
+  }
+
+  /* The page's one filled button: charcoal, because the field is red. */
+  .hero .sl-link-button.primary,
+  .hero .sl-link-button.primary:hover {
+    background: var(--rg-ink);
+    border-color: var(--rg-ink);
+    color: var(--rg-ivory);
+  }
+
+  .sl-markdown-content {
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+
+  .sl-markdown-content strong {
+    color: var(--rg-ink);
+  }
+
+  .sl-markdown-content > p:last-child {
+    margin-top: 2rem;
+    font-family: "Space Grotesk", "Inter", sans-serif;
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  footer {
+    color: var(--rg-ink);
+    background: transparent;
+  }
+
+  /* Signal underlines and grey lines would vanish on the red field. */
+  .site-footer,
+  .site-footer strong,
+  .site-footer a {
+    color: var(--rg-ink);
+    border-color: var(--rg-ink);
+    text-decoration-color: var(--rg-ink);
+  }
+
+  @media (min-width: 60rem) {
+    main .sl-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-content: start;
+      column-gap: 3rem;
+      padding-block: 3rem;
+    }
+
+    main .sl-container > * {
+      margin-top: 0;
+    }
+
+    .sl-markdown-content {
+      border-inline-start: 2px solid var(--rg-ink);
+      padding-inline-start: 2rem;
+    }
+
+    main .sl-container > :not(.hero, .sl-markdown-content) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* A narrow screen gets the same poster, stacked: the headline across the
+     full width, a heavy rule, the text and a large closing line. */
+  @media (max-width: 59.99rem) {
+    /* Stretched, so the cover lines up with the text on tablets too. */
+    .hero {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      padding-block: 0.5rem 0;
+    }
+
+    .hero .stack {
+      align-items: stretch;
+    }
+
+    .hero h1 {
+      font-size: clamp(3.5rem, 20.5vw, 5.5rem);
+      line-height: 0.94;
+    }
+
+    .hero .actions .sl-link-button {
+      flex: 1;
+      justify-content: center;
+    }
+
+    .sl-markdown-content {
+      margin-top: 2.5rem;
+      border-top: 2px solid var(--rg-ink);
+      padding-top: 2rem;
+      font-size: 1.25rem;
+    }
+
+    .sl-markdown-content > p:last-child {
+      margin-top: 2.5rem;
+      border-top: 2px solid var(--rg-ink);
+      padding-top: 1.5rem;
+      font-size: clamp(2rem, 11vw, 3.25rem);
+      line-height: 1.05;
+    }
+
+    .sl-markdown-content > p:last-child strong {
+      display: block;
+    }
+  }
+}

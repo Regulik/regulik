@@ -1,0 +1,66 @@
+---
+title: Deploy small software.
+description: Regulik is open-source infrastructure for small applications built by humans and agents.
+template: splash
+hero:
+  title: Deploy small software.
+  tagline: Open-source infrastructure for small applications built by humans and agents.
+  image:
+    alt: Ruli, a goldcrest, awake
+    file: ../../assets/ruli-awake.webp
+  actions:
+    - text: Get started
+      link: /tutorials/run-a-server/
+      icon: right-arrow
+    - text: Plan your setup
+      link: /learn/setup/
+      variant: minimal
+---
+
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
+import FeatureCard from "../../components/FeatureCard.astro";
+import Terminal from "../../components/Terminal.astro";
+
+## One user. A thousand apps.
+
+One app reminds you to change the water in your aquarium. Another tells you when
+your passport expires. Both are worth keeping, even if you are their only user.
+Regulik runs many such apps on one server: each gets its own HTTPS address and
+is loaded only when a request arrives.
+
+[Read the manifesto](/manifesto/)
+
+<Terminal />
+
+<CardGrid>
+  <FeatureCard title="One command to install" icon="install">
+    `ruli server install` turns a clean Ubuntu or Debian VM into your own cloud,
+    with HTTPS.
+  </FeatureCard>
+  <FeatureCard title="One file per app" icon="file">
+    An app is a single ESM bundle with a `fetch` handler. No SDK, no containers,
+    no per-app DNS.
+  </FeatureCard>
+  <FeatureCard title="Push to deploy" icon="deploy">
+    A ready GitHub Action publishes the bundle and confirms the release with a
+    per-app deploy token.
+  </FeatureCard>
+  <FeatureCard title="Built for agents" icon="agents">
+    Ask your agent for an app. It writes the repository, you add two GitHub
+    settings.
+  </FeatureCard>
+</CardGrid>
+
+## Pick your path
+
+<CardGrid>
+  <LinkCard title="Run your own server" description="From an empty VM to HTTPS." href="/tutorials/run-a-server/" />
+  <LinkCard title="Deploy your first app" description="From worker.js to a URL." href="/tutorials/first-app/" />
+  <LinkCard title="Build with an agent" description="Someone runs a server for you? Start here." href="/tutorials/build-with-an-agent/" />
+  <LinkCard title="Docs for agents" description="llms.txt and Markdown for every page." href="/agents/" />
+</CardGrid>
+
+:::caution[Run only trusted apps]
+Regulik is in its first phase. It does not enforce CPU or subrequest limits yet,
+so one app can stall the others. Read the [trust model](/explanation/trust-model/).
+:::

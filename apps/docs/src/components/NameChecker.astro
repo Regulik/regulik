@@ -1,0 +1,25 @@
+<name-checker class="rg-widget not-content">
+  <label for="app-name">Check a name</label>
+  <input id="app-name" value="my-app" autocomplete="off" spellcheck="false" />
+  <p aria-live="polite"></p>
+</name-checker>
+
+<script>
+  import { checkName } from "../lib/name-check.ts";
+
+  customElements.define(
+    "name-checker",
+    class extends HTMLElement {
+      connectedCallback() {
+        const input = this.querySelector("input")!;
+        const output = this.querySelector("p")!;
+        const update = () => {
+          output.textContent = checkName(input.value).message;
+        };
+
+        input.addEventListener("input", update);
+        update();
+      }
+    },
+  );
+</script>

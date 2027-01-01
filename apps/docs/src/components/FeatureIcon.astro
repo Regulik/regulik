@@ -1,0 +1,31 @@
+---
+interface Props {
+  name: 'install' | 'file' | 'deploy' | 'agents'
+  size?: number
+}
+
+const { name, size = 32 } = Astro.props
+---
+
+<svg
+  width={size}
+  height={size}
+  viewBox="0 0 32 32"
+  fill="currentColor"
+  aria-hidden="true"
+  focusable="false"
+  style="flex: none"
+>
+  {name === 'install' && (
+    <g><path d="M1 5h5l9 11-9 11H1l9-11Z"/><path fill="#FF3B2F" d="M15 23h15v4H15z"/></g>
+  )}
+  {name === 'file' && (
+    <g><path fill-rule="evenodd" d="M5 2h14v8h8v20H5z M12.5 13H16l-4 5 4 5h-3.5l-4-5z M16.5 13H20l4 5-4 5h-3.5l4-5z"/><path fill="#FF3B2F" d="M19 2l8 8h-8z"/></g>
+  )}
+  {name === 'deploy' && (
+    <g><circle cx="7" cy="24" r="5"/><path fill="none" stroke="currentColor" stroke-width="4" d="M7 4v20h8l9-9V5"/><path fill="none" stroke="#FF3B2F" stroke-width="4" d="m17.5 11 6.5-6.5 6.5 6.5"/></g>
+  )}
+  {name === 'agents' && (
+    <g><path d="M8.5 6H13L5 16l8 10H8.5l-8-10z M19 6h4.5l8 10-8 10H19l8-10z"/><path fill="#FF3B2F" d="m16 9.5 6.5 6.5-6.5 6.5L9.5 16z"/></g>
+  )}
+</svg>

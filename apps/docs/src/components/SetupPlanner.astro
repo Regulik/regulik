@@ -1,0 +1,114 @@
+---
+const fields = [
+  ["deployHostname", "Deploy hostname", "deploy.example.com"],
+  ["applicationsDomain", "Applications domain", "apps.example.com"],
+  ["address", "VM IPv4 address", "203.0.113.10"],
+  ["adminEmail", "Administrator email", "you@example.com"],
+  ["application", "First application name", "demo"],
+];
+---
+
+<setup-planner class="rg-widget not-content">
+  <form>
+    {
+      fields.map(([name, label, value]) => (
+        <p>
+          <label for={"setup-" + name}>{label}</label>
+          <input
+            id={"setup-" + name}
+            name={name}
+            value={value}
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </p>
+      ))
+    }
+  </form>
+  <p data-errors role="alert"></p>
+  <ol></ol>
+  <noscript>Enable JavaScript, or follow the tutorials instead.</noscript>
+  <template>
+    <li>
+      <h3></h3>
+      <p></p>
+      <pre tabindex="0"></pre>
+      <button type="button">Copy</button>
+    </li>
+  </template>
+</setup-planner>
+
+<script>
+  import { type SetupInput, setupPlan } from "../lib/setup-plan.ts";
+
+  customElements.define(
+    "setup-planner",
+    class extends HTMLElement {
+      connectedCallback() {
+        const form = this.querySelector("form")!;
+        const list = this.querySelector("ol")!;
+        const errors = this.querySelector("[data-errors]")!;
+        const template = this.querySelector("template")!;
+
+        const update = () => {
+          const input = Object.fromEntries(
+            [...new FormData(form)].map(([key, value]) => [
+              key,
+              String(value).trim(),
+            ]),
+          ) as unknown as SetupInput;
+          const plan = setupPlan(input);
+
+          errors.textContent = "errors" in plan
+            ? "✗ " + plan.errors.join(". ")
+            : "";
+          list.replaceChildren(
+            ...("steps" in plan ? plan.steps : []).map((step) => {
+              const item = template.content.cloneNode(true) as DocumentFragment;
+              item.querySelector("h3")!.textContent = step.title;
+              item.querySelector("p")!.textContent = step.where;
+              item.querySelector("pre")!.textContent = step.code;
+
+              const button = item.querySelector("button")!;
+              button.addEventListener("click", async () => {
+                await navigator.clipboard.writeText(step.code);
+                button.textContent = "Copied";
+                setTimeout(() => (button.textContent = "Copy"), 2000);
+              });
+
+              return item;
+            }),
+          );
+        };
+
+        form.addEventListener("input", update);
+        form.addEventListener("submit", (event) => event.preventDefault());
+        update();
+      }
+    },
+  );
+</script>
+
+<style>
+  form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0.75rem;
+  }
+  form p {
+    margin: 0;
+  }
+  ol {
+    padding-inline-start: 1.25rem;
+  }
+  li {
+    margin-top: 1.25rem;
+  }
+  h3 {
+    font-size: var(--sl-text-h5);
+    color: var(--sl-color-white);
+  }
+  [data-errors]:empty {
+    display: none;
+  }
+</style>

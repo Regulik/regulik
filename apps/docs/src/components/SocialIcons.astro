@@ -1,0 +1,24 @@
+---
+// Section links join the icons on the right of the header.
+import Default from "@astrojs/starlight/components/SocialIcons.astro";
+import SectionLinks from "./SectionLinks.astro";
+---
+
+<div class="header-sections"><SectionLinks /></div>
+<Default />
+
+<style>
+  .header-sections {
+    margin-inline-end: 0.5rem;
+  }
+  /* The mobile menu lists the sections in its sidebar already. */
+  :global(.mobile-preferences) .header-sections {
+    display: none;
+  }
+  /* Narrower than this, the links would crowd out the search box. */
+  @media (max-width: 71.99rem) {
+    .header-sections {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,291 @@
+[
+  {
+    "path": "ruli",
+    "arguments": [],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      }
+    ],
+    "leaf": false
+  },
+  {
+    "path": "ruli server",
+    "arguments": [],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      }
+    ],
+    "leaf": false
+  },
+  {
+    "path": "ruli server install",
+    "arguments": [],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      },
+      {
+        "flag": "--config",
+        "takesValue": true
+      },
+      {
+        "flag": "--non-interactive",
+        "takesValue": false
+      },
+      {
+        "flag": "--skip-firewall",
+        "takesValue": false
+      }
+    ],
+    "leaf": true
+  },
+  {
+    "path": "ruli host",
+    "arguments": [],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      }
+    ],
+    "leaf": false
+  },
+  {
+    "path": "ruli host add",
+    "arguments": [
+      "<name>"
+    ],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      },
+      {
+        "flag": "--url",
+        "takesValue": true
+      }
+    ],
+    "leaf": true
+  },
+  {
+    "path": "ruli host list",
+    "arguments": [],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      }
+    ],
+    "leaf": true
+  },
+  {
+    "path": "ruli host use",
+    "arguments": [
+      "<name>"
+    ],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      }
+    ],
+    "leaf": true
+  },
+  {
+    "path": "ruli auth",
+    "arguments": [],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      }
+    ],
+    "leaf": false
+  },
+  {
+    "path": "ruli auth login",
+    "arguments": [],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      }
+    ],
+    "leaf": true
+  },
+  {
+    "path": "ruli auth logout",
+    "arguments": [],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      }
+    ],
+    "leaf": true
+  },
+  {
+    "path": "ruli domain",
+    "arguments": [],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      }
+    ],
+    "leaf": false
+  },
+  {
+    "path": "ruli domain origin",
+    "arguments": [
+      "[origin]"
+    ],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      }
+    ],
+    "leaf": true
+  },
+  {
+    "path": "ruli domain apps",
+    "arguments": [
+      "[domain]"
+    ],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      }
+    ],
+    "leaf": true
+  },
+  {
+    "path": "ruli app",
+    "arguments": [],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      }
+    ],
+    "leaf": false
+  },
+  {
+    "path": "ruli app list",
+    "arguments": [],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      }
+    ],
+    "leaf": true
+  },
+  {
+    "path": "ruli app status",
+    "arguments": [
+      "<name>"
+    ],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      }
+    ],
+    "leaf": true
+  },
+  {
+    "path": "ruli app reconcile",
+    "arguments": [
+      "<name>"
+    ],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      }
+    ],
+    "leaf": true
+  },
+  {
+    "path": "ruli app token",
+    "arguments": [],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      }
+    ],
+    "leaf": false
+  },
+  {
+    "path": "ruli app token create",
+    "arguments": [
+      "<name>"
+    ],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      },
+      {
+        "flag": "--create",
+        "takesValue": false
+      }
+    ],
+    "leaf": true
+  },
+  {
+    "path": "ruli app token rotate",
+    "arguments": [
+      "<name>"
+    ],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      }
+    ],
+    "leaf": true
+  },
+  {
+    "path": "ruli deploy",
+    "arguments": [
+      "[name]",
+      "[file]"
+    ],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      },
+      {
+        "flag": "--create",
+        "takesValue": false
+      },
+      {
+        "flag": "--compatibility-date",
+        "takesValue": true
+      }
+    ],
+    "leaf": true
+  },
+  {
+    "path": "ruli version",
+    "arguments": [],
+    "options": [
+      {
+        "flag": "--json",
+        "takesValue": false
+      }
+    ],
+    "leaf": true
+  }
+]

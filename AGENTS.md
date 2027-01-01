@@ -79,6 +79,20 @@ To setup node use `nvm use v26`.
 - Run `deno task lint` and `deno task test`. Keep resource measurements separate
   with `deno task test:resources`.
 
+## Documentation
+
+- The site lives in `apps/docs` and follows Diátaxis: `tutorials/`, `how-to/`,
+  `reference/`, `explanation/`. Put a fact in one page and link to it.
+- A change in behavior visible to users updates the documentation in the same
+  change. Write it in English, following the brand voice: direct and exact,
+  without invented benchmarks.
+- Never edit generated pages, `src/data` or `generated:` regions by hand. Run
+  `deno task docs:generate`; CI runs `deno task docs:check`.
+- Verify with `deno task docs:build` and `deno task docs:test`. Examples that
+  readers copy must be tested against the real code.
+- The site is one app bundle and must stay within the bundle limit.
+- Keep the README short: product features and a quickstart.
+
 ## Git
 
 Commit message must follow Conventional Commits syntax:

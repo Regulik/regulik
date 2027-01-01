@@ -1,130 +1,109 @@
-# Regulik
+<div align="center">
 
-Regulik routes HTTP requests by hostname and loads apps on demand in one
-`workerd` process.
+<h1>
+  <a href="apps/docs/src/content/docs/index.mdx">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="apps/docs/src/assets/regulik-dark.svg">
+      <img src="apps/docs/src/assets/regulik-light.svg" alt="Regulik" width="320">
+    </picture>
+  </a>
+</h1>
 
-**Run only trusted apps.** The experimental Worker Loader enforces neither
-the 50 ms CPU limit nor the 50-subrequest limit. Health check timeouts cannot
-stop synchronous infinite loops.
+<p><b>A cloud for small software. One user. A thousand apps.</b></p>
 
-## Install the CLI client
+<p>
+  <a href="https://github.com/Regulik/regulik/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Regulik/regulik/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-0B0B0F"></a>
+</p>
 
-Once a [GitHub release](https://github.com/Regulik/regulik/releases) is
-published, install or update on macOS or glibc Linux (ARM64 or AMD64) with
+<p>
+  <a href="apps/docs/src/content/docs/tutorials/run-a-server.md">Get started</a> •
+  <a href="apps/docs/src/content/docs/tutorials/first-app.md">First app</a> •
+  <a href="apps/docs/src/content/docs/tutorials/build-with-an-agent.md">Build with an agent</a> •
+  <a href="apps/docs/src/content/docs/reference/cli.md">CLI</a>
+</p>
+
+</div>
+
+## What is Regulik?
+
+Regulik is open-source infrastructure for small applications built by humans and
+agents. Run it on your own VM and publish as many personal tools as you like:
+
+- **One command to install.** `ruli server install` sets up a server with HTTPS.
+- **One file per app.** A single ESM bundle with a `fetch` handler, no SDK and
+  no containers.
+- **An address per app.** `https://<name>.apps.example.com`, with no DNS changes
+  when you add one.
+- **Loaded on demand.** Apps share one `workerd` process; an idle app is a file
+  on disk.
+- **Push to deploy.** A GitHub Action and a deploy token scoped to one app.
+- **Safe releases.** Each release is health checked before it replaces the old
+  one.
+
+> [!CAUTION]
+> **Run only trusted apps.** Regulik does not enforce CPU or subrequest limits
+> yet. Read the
+> [trust model](apps/docs/src/content/docs/explanation/trust-model.md).
+
+## Quickstart
+
+On a clean Ubuntu or Debian VM with two DNS records pointing to it
+([details](apps/docs/src/content/docs/tutorials/run-a-server.md)), as root:
 
 ```sh
 curl -fsSL https://github.com/Regulik/regulik/releases/latest/download/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+ruli server install
 ```
 
-## API reference
-
-Run `npm ci` and `deno task api:docs` at the repository root. Open
-[Swagger UI](http://127.0.0.1:8090) to browse Control or Gateway Internal
-without starting either service.
-
-## Run locally
-
-Use Node.js 26.15.x. From the repository root, run
+Install `ruli` on your computer the same way, connect and deploy:
 
 ```sh
-nvm install
-npm ci
-npm run build
-mkdir -p .local/routes .local/artifacts/sha256
-npm run gateway -- -d routes=.local/routes -d artifacts=.local/artifacts
+ruli host add my-regulik --url https://deploy.example.com
+ruli auth login
+ruli deploy demo ./dist/worker.js --create
 ```
 
-The gateway reads from `/var/lib/regulik` by default. The commands above use
-`.local/`. To publish an app, write the bundle first, then the manifest.
+The smallest app:
 
-1. `artifacts/sha256/<hash>.js` — one ESM bundle, up to 1,000,000 bytes.
-   Compute SHA-256 over the file's raw bytes.
-2. `routes/<hostname>.json` — [route manifest](SPEC.md#63-route-manifest).
-   The [schema](packages/contracts/route-manifest.ts) accepts hostnames up to
-   250 bytes, compatibility dates from 2021-11-01 through 2026-12-16, and
-   `compatibilityFlags: []`.
-
-## Gateway
-
-**Public** — `127.0.0.1:8080` routes by `Host`. Unknown hosts return 404.
-Broken routes or releases return 503.
-
-**Gateway Internal API** — `127.0.0.1:8081`. Restrict access to the control plane.
-Do not expose this port through Caddy or any other public proxy.
-
-| Endpoint | Purpose |
-| --- | --- |
-| `GET /_internal/health` | Check gateway health |
-| `POST /_internal/validate` | Test a candidate in a temporary worker without publishing it |
-| `POST /_internal/confirm` | Match the published manifest and test the active release |
-
-Both POST endpoints accept a full manifest and return `applicationId`,
-`releaseId`, and `revision`. The app must answer `/_platform/health` directly
-with 2xx within five seconds. Redirects fail validation.
-
-[Gateway errors](packages/contracts/gateway-error.ts) contain `code`, `message`,
-and `statusCode`. The gateway preserves app responses.
-
-## Tests
-
-`npm test` builds the gateway and runs unit, component, and integration tests.
-Coverage measures only code running in Node.js.
-
-Run `npm run test:resources` separately on macOS or Linux to measure latency,
-RSS, CPU time, and child processes with 0, 1, 10, and 100 apps.
-See [deno.json](deno.json) for individual test commands.
-
-## Application management
-
-For the first start, also provide `admin-email` and
-`admin-password` (8–128 characters). Remove both bootstrap files once the
-operator has been created. Use a writable private directory for SQLite.
-
-Create a dedicated system user and state directory on Debian or Ubuntu:
-
-```sh
-sudo useradd --system --home-dir /var/lib/regulik --shell /usr/sbin/nologin regulik
-sudo install -d -o regulik -g regulik -m 700 /var/lib/regulik
+```js
+export default {
+  fetch() {
+    return new Response("OK");
+  },
+};
 ```
 
-For credentials with systemd, use a unit:
+## Everyday commands
 
-```ini
-[Service]
-User=regulik
-Group=regulik
-StateDirectory=regulik
-LoadCredential=auth-secret:/etc/regulik/auth-secret
-LoadCredential=admin-email:/etc/regulik/admin-email
-LoadCredential=admin-password:/etc/regulik/admin-password
-# Optional initial installation settings. Include both lines or omit both.
-LoadCredential=control-origin:/etc/regulik/control-origin
-LoadCredential=apps-domain:/etc/regulik/apps-domain
-```
+| Command                             | Action                                   |
+| ----------------------------------- | ---------------------------------------- |
+| `ruli deploy demo ./dist/worker.js` | Publish a new release                    |
+| `ruli app list`                     | List applications and their addresses    |
+| `ruli app status demo`              | Show the active release                  |
+| `ruli app token create demo`        | Issue a deploy token for CI              |
+| `ruli app token rotate demo`        | Replace the token and revoke the old one |
+| `ruli app reconcile demo`           | Finish a pending deployment              |
 
-With this configuration:
+## Documentation
 
-- `StateDirectory=regulik` automatically creates `/var/lib/regulik` with the
-  correct owner, so the `install` command above is unnecessary.
-- `LoadCredential=...` automatically creates `/run/credentials/regulik` for
-  `regulik.service`.
-- Control runs as `regulik` without sudo.
+The documentation is itself a Regulik app. Its source is in
+[apps/docs](apps/docs/src/content/docs).
 
-`CREDENTIALS_DIRECTORY` defaults to `/run/credentials/regulik` and
-`DATABASE_PATH` to `/var/lib/regulik/control.db`.
-`ARTIFACTS_PATH`, where Control stores uploaded bundles, defaults to
-`/var/lib/regulik/artifacts`. Bundles are read-only and never replaced.
-`GATEWAY_URL`, the internal Gateway API that validates releases, defaults to
-`http://127.0.0.1:8081`. The Gateway must read the same artifacts directory.
-`ROUTES_PATH`, where Control publishes route manifests, defaults to
-`/var/lib/regulik/routes`. The Gateway must read it too.
+| Topic        | Pages                                                                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tutorials    | [Run a server](apps/docs/src/content/docs/tutorials/run-a-server.md) · [First app](apps/docs/src/content/docs/tutorials/first-app.md) · [Build with an agent](apps/docs/src/content/docs/tutorials/build-with-an-agent.md)                           |
+| How-to       | [Deploy from GitHub](apps/docs/src/content/docs/how-to/deploy-from-github.md) · [Tokens](apps/docs/src/content/docs/how-to/manage-tokens.md) · [Operate the server](apps/docs/src/content/docs/how-to/operate-the-server.md)                         |
+| Reference    | [App contract](apps/docs/src/content/docs/reference/app-contract.mdx) · [CLI](apps/docs/src/content/docs/reference/cli.md) · [HTTP API](apps/docs/src/content/docs/reference/http-api.md) · [Errors](apps/docs/src/content/docs/reference/errors.md) |
+| Explanation  | [How it works](apps/docs/src/content/docs/explanation/how-it-works.md) · [Deployments](apps/docs/src/content/docs/explanation/deployments.md) · [Trust model](apps/docs/src/content/docs/explanation/trust-model.md)                                 |
+| Contributing | [Run from source](apps/docs/src/content/docs/how-to/run-from-source.md)                                                                                                                                                                              |
 
-A deployment answers 201 once the Gateway confirms it, 200 if the release was
-already applied, and 202 while confirmation is missing. At startup Control retries pending
-publications, up to five times over half a minute while the Gateway does not
-answer; `ruli app reconcile <name>` does it on demand.
+## Get help
 
-Deploy and reconcile require a UUID v7 `Idempotency-Key`; reuse it only to retry
-the same request. A deployment answers 409 if another one of the same
-application was published while it was being prepared, or while the previous one
-is still unconfirmed.
+Report bugs and ask questions in
+[GitHub Issues](https://github.com/Regulik/regulik/issues).
+
+## License
+
+[Apache 2.0](LICENSE)

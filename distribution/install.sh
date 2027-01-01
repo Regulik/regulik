@@ -78,7 +78,7 @@ install_cli() {
   [ ! -L "$bin" ] || fail "Conflicting symlink at $bin"
   current=
   if [ -e "$bin" ]; then
-    [ -f "$bin" ] && [ -x "$bin" ] || fail "Conflicting file at $bin"
+    if [ ! -f "$bin" ] || [ ! -x "$bin" ]; then fail "Conflicting file at $bin"; fi
     installed=$("$bin" --version) || fail 'Cannot identify installed version'
     current=${installed#ruli }
     if [ "$installed" = "$current" ] || ! valid_version "$current"; then fail "Conflicting executable at $bin"; fi

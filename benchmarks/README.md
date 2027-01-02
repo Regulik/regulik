@@ -1,7 +1,8 @@
 # Benchmarks
 
 Measures what an application costs on one server under Regulik and under the
-alternatives. The current stage is the pilot described in [PLAN.md](PLAN.md).
+alternatives. The current stage is the pilot described in [PLAN.md](PLAN.md); its findings are
+in [PILOT.md](PILOT.md).
 Nothing here is published until the full matrix has run.
 
 ## Run on GitHub

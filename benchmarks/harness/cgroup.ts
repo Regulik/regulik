@@ -97,15 +97,22 @@ function fields(file: string): Record<string, number> {
 }
 
 function processes(directory: string): number[] {
-  const own = readFileSync(directory + "/cgroup.procs", "utf8")
-    .split("\n").filter(Boolean).map(Number);
+  try {
+    const own = readFileSync(directory + "/cgroup.procs", "utf8")
+      .split("\n").filter(Boolean).map(Number);
 
-  return readdirSync(directory, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .reduce(
-      (all, entry) => all.concat(processes(directory + "/" + entry.name)),
-      own,
-    );
+    return readdirSync(directory, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .reduce(
+        (all, entry) => all.concat(processes(directory + "/" + entry.name)),
+        own,
+      );
+  } catch (error) {
+    // A unit can exit between being listed and being read.
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+
+    throw error;
+  }
 }
 
 function pss(pid: number): number {

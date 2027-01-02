@@ -242,7 +242,7 @@ async function scale(profile: Profile, template: string): Promise<void> {
       log: stopped && fixture.target.shared
         ? fatalLog(sharedUnit, startedAt)
         : [],
-      // For node-per-app the first request includes the process start.
+      // For node-per-app the process has started before this is timed.
       firstMs: percentiles(first),
       // One pass over every loaded app in order: the worst case for an LRU.
       roundRobinMs: percentiles(repeated),

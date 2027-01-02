@@ -1,0 +1,1093 @@
+{
+  "schemaVersion": 1,
+  "target": "node-per-app",
+  "repeat": 2,
+  "status": "completed",
+  "meta": {
+    "commit": "4ad12ca43273ca89b1f4421f2d6f6f392f738dca",
+    "runId": "53276949499",
+    "startedAt": "2027-01-02T09:32:44.355Z",
+    "runnerImage": "ubuntu24-arm64 20261213.212.1",
+    "arch": "arm64",
+    "kernel": "7.0.0-1020-azure",
+    "cpu": "unknown",
+    "cpuTopology": "CPU CORE SOCKET\n  0    0      0\n  1    1      0\n  2    2      0\n  3    3      0",
+    "cpuCount": 4,
+    "memoryBytes": 16715812864,
+    "node": "26.15.1",
+    "workerd": "workerd 2026-12-16\nv8 16.0.141.12",
+    "systemd": "systemd 255 (255.4-1ubuntu8.19)",
+    "quick": false
+  },
+  "parameters": {
+    "memoryLimit": 1073741824,
+    "serviceCpus": "0,1",
+    "settleMs": 5000,
+    "idleMinutes": 5,
+    "trafficSeconds": 120,
+    "trafficRate": 100,
+    "trafficApps": 1000,
+    "redeploys": 200,
+    "stages": [
+      0,
+      1,
+      10,
+      50,
+      100,
+      250,
+      500,
+      1000
+    ],
+    "lruCapacity": null
+  },
+  "scale": [
+    {
+      "profile": "minimal",
+      "published": 1000,
+      "loaded": 0,
+      "memory": {
+        "current": 352256,
+        "anon": 98304,
+        "file": 65536,
+        "kernel": 118784,
+        "pss": 160768,
+        "processes": 1,
+        "cpuUsec": 20106881,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "minimal",
+      "published": 1000,
+      "loaded": 1,
+      "stopped": null,
+      "firstMs": {
+        "count": 1,
+        "p50": 4.487401999998838,
+        "p95": 4.487401999998838,
+        "p99": 4.487401999998838
+      },
+      "roundRobinMs": {
+        "count": 1,
+        "p50": 0.5830029999924591,
+        "p95": 0.5830029999924591,
+        "p99": 0.5830029999924591
+      },
+      "hotMs": {
+        "count": 200,
+        "p50": 0.0662270000029821,
+        "p95": 0.1805529999983264,
+        "p99": 0.5752149999898393
+      },
+      "memory": {
+        "current": 28418048,
+        "anon": 21479424,
+        "file": 4792320,
+        "kernel": 1347584,
+        "pss": 45196288,
+        "processes": 2,
+        "cpuUsec": 20170378,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "minimal",
+      "published": 1000,
+      "loaded": 10,
+      "stopped": null,
+      "firstMs": {
+        "count": 9,
+        "p50": 2.9853449999936856,
+        "p95": 3.153121999988798,
+        "p99": 3.153121999988798
+      },
+      "roundRobinMs": {
+        "count": 10,
+        "p50": 0.4166059999988647,
+        "p95": 0.48647400000481866,
+        "p99": 0.48647400000481866
+      },
+      "hotMs": {
+        "count": 200,
+        "p50": 0.06308399999397807,
+        "p95": 0.11926900000253227,
+        "p99": 0.6440399999992223
+      },
+      "memory": {
+        "current": 209305600,
+        "anon": 193298432,
+        "file": 4829184,
+        "kernel": 10657792,
+        "pss": 237517824,
+        "processes": 11,
+        "cpuUsec": 20612967,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "minimal",
+      "published": 1000,
+      "loaded": 50,
+      "stopped": null,
+      "firstMs": {
+        "count": 40,
+        "p50": 2.97862900000473,
+        "p95": 3.0546639999956824,
+        "p99": 3.154897999993409
+      },
+      "roundRobinMs": {
+        "count": 50,
+        "p50": 0.38749900000402704,
+        "p95": 0.5853380000044126,
+        "p99": 0.7487359999940963
+      },
+      "hotMs": {
+        "count": 200,
+        "p50": 0.05353599999216385,
+        "p95": 0.15921800000069197,
+        "p99": 0.6940669999894453
+      },
+      "memory": {
+        "current": 1002057728,
+        "anon": 944152576,
+        "file": 4993024,
+        "kernel": 52117504,
+        "pss": 996071424,
+        "processes": 51,
+        "cpuUsec": 22496573,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "minimal",
+      "published": 1000,
+      "loaded": 100,
+      "stopped": null,
+      "firstMs": {
+        "count": 50,
+        "p50": 2.9646479999937583,
+        "p95": 3.0358830000041053,
+        "p99": 3.0667410000023665
+      },
+      "roundRobinMs": {
+        "count": 100,
+        "p50": 0.3921070000069449,
+        "p95": 0.48730500000237953,
+        "p99": 0.5968580000044312
+      },
+      "hotMs": {
+        "count": 200,
+        "p50": 0.05138099999749102,
+        "p95": 0.09966899998835288,
+        "p99": 0.5640920000005281
+      },
+      "memory": {
+        "current": 1996197888,
+        "anon": 1884209152,
+        "file": 5197824,
+        "kernel": 104259584,
+        "pss": 1941175296,
+        "processes": 101,
+        "cpuUsec": 24868668,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "minimal",
+      "published": 1000,
+      "loaded": 250,
+      "stopped": null,
+      "firstMs": {
+        "count": 150,
+        "p50": 2.946914000000106,
+        "p95": 3.028208999996423,
+        "p99": 4.328369999988354
+      },
+      "roundRobinMs": {
+        "count": 250,
+        "p50": 0.4027580000110902,
+        "p95": 0.5097679999889806,
+        "p99": 0.7986049999890383
+      },
+      "hotMs": {
+        "count": 200,
+        "p50": 0.04907700000330806,
+        "p95": 0.1487699999997858,
+        "p99": 0.6599390000046697
+      },
+      "memory": {
+        "current": 4941455360,
+        "anon": 4675305472,
+        "file": 5812224,
+        "kernel": 259567616,
+        "pss": 4745683968,
+        "processes": 251,
+        "cpuUsec": 32123393,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "minimal",
+      "published": 1000,
+      "loaded": 500,
+      "stopped": null,
+      "firstMs": {
+        "count": 250,
+        "p50": 2.9653680000046734,
+        "p95": 4.061912000004668,
+        "p99": 6.785020000010263
+      },
+      "roundRobinMs": {
+        "count": 500,
+        "p50": 0.45263499999418855,
+        "p95": 0.6910600000119302,
+        "p99": 0.7628400000103284
+      },
+      "hotMs": {
+        "count": 200,
+        "p50": 0.048780999990412965,
+        "p95": 0.2139420000021346,
+        "p99": 0.8645410000171978
+      },
+      "memory": {
+        "current": 9555398656,
+        "anon": 9038577664,
+        "file": 6836224,
+        "kernel": 508936192,
+        "pss": 9128448000,
+        "processes": 501,
+        "cpuUsec": 47460739,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "minimal",
+      "published": 1000,
+      "loaded": 737,
+      "stopped": "host-memory",
+      "firstMs": {
+        "count": 237,
+        "p50": 2.972133000002941,
+        "p95": 5.552242000005208,
+        "p99": 6.657539999985602
+      },
+      "roundRobinMs": {
+        "count": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null
+      },
+      "hotMs": {
+        "count": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null
+      },
+      "memory": {
+        "current": 13695451136,
+        "anon": 12949934080,
+        "file": 7806976,
+        "kernel": 736071680,
+        "pss": 13058704384,
+        "processes": 738,
+        "cpuUsec": 63820978,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "hono",
+      "published": 1000,
+      "loaded": 0,
+      "memory": {
+        "current": 319488,
+        "anon": 98304,
+        "file": 65536,
+        "kernel": 126976,
+        "pss": 160768,
+        "processes": 1,
+        "cpuUsec": 72808876,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "hono",
+      "published": 1000,
+      "loaded": 1,
+      "stopped": null,
+      "firstMs": {
+        "count": 1,
+        "p50": 5.619338999968022,
+        "p95": 5.619338999968022,
+        "p99": 5.619338999968022
+      },
+      "roundRobinMs": {
+        "count": 1,
+        "p50": 0.6420589999761432,
+        "p95": 0.6420589999761432,
+        "p99": 0.6420589999761432
+      },
+      "hotMs": {
+        "count": 200,
+        "p50": 0.05224400002043694,
+        "p95": 0.1681010000174865,
+        "p99": 0.6478789999964647
+      },
+      "memory": {
+        "current": 28889088,
+        "anon": 21757952,
+        "file": 4964352,
+        "kernel": 1359872,
+        "pss": 45507584,
+        "processes": 2,
+        "cpuUsec": 72878175,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "hono",
+      "published": 1000,
+      "loaded": 10,
+      "stopped": null,
+      "firstMs": {
+        "count": 9,
+        "p50": 3.976599999994505,
+        "p95": 4.036568999988958,
+        "p99": 4.036568999988958
+      },
+      "roundRobinMs": {
+        "count": 10,
+        "p50": 0.4440080000204034,
+        "p95": 0.5133710000081919,
+        "p99": 0.5133710000081919
+      },
+      "hotMs": {
+        "count": 200,
+        "p50": 0.05255600000964478,
+        "p95": 0.14467100001638755,
+        "p99": 0.5761840000050142
+      },
+      "memory": {
+        "current": 212865024,
+        "anon": 195686400,
+        "file": 5369856,
+        "kernel": 10821632,
+        "pss": 239906816,
+        "processes": 11,
+        "cpuUsec": 73341377,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "hono",
+      "published": 1000,
+      "loaded": 50,
+      "stopped": null,
+      "firstMs": {
+        "count": 40,
+        "p50": 3.9883759999647737,
+        "p95": 4.0788619999657385,
+        "p99": 4.113811000017449
+      },
+      "roundRobinMs": {
+        "count": 50,
+        "p50": 0.43066500005079433,
+        "p95": 0.5079480000422336,
+        "p99": 0.6414479999803007
+      },
+      "hotMs": {
+        "count": 200,
+        "p50": 0.052805000043008476,
+        "p95": 0.16216999996686354,
+        "p99": 0.55782900005579
+      },
+      "memory": {
+        "current": 1022205952,
+        "anon": 959365120,
+        "file": 7172096,
+        "kernel": 52826112,
+        "pss": 1011224576,
+        "processes": 51,
+        "cpuUsec": 75316679,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "hono",
+      "published": 1000,
+      "loaded": 100,
+      "stopped": null,
+      "firstMs": {
+        "count": 50,
+        "p50": 3.972321000008378,
+        "p95": 4.073234000010416,
+        "p99": 4.136149999976624
+      },
+      "roundRobinMs": {
+        "count": 100,
+        "p50": 0.43522400001529604,
+        "p95": 0.5586719999555498,
+        "p99": 1.9052880000090227
+      },
+      "hotMs": {
+        "count": 200,
+        "p50": 0.05246400000760332,
+        "p95": 0.14971899997908622,
+        "p99": 0.6101579999667592
+      },
+      "memory": {
+        "current": 2032525312,
+        "anon": 1915551744,
+        "file": 9424896,
+        "kernel": 105480192,
+        "pss": 1972451328,
+        "processes": 101,
+        "cpuUsec": 77817233,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "hono",
+      "published": 1000,
+      "loaded": 250,
+      "stopped": null,
+      "firstMs": {
+        "count": 150,
+        "p50": 3.9906600000103936,
+        "p95": 4.129538999986835,
+        "p99": 4.222509000042919
+      },
+      "roundRobinMs": {
+        "count": 250,
+        "p50": 0.45399900001939386,
+        "p95": 0.7452050000429153,
+        "p99": 1.3552790000103414
+      },
+      "hotMs": {
+        "count": 200,
+        "p50": 0.055041000014171004,
+        "p95": 0.27329800004372373,
+        "p99": 1.7165030000032857
+      },
+      "memory": {
+        "current": 5033271296,
+        "anon": 4753010688,
+        "file": 16183296,
+        "kernel": 262619136,
+        "pss": 4823313408,
+        "processes": 251,
+        "cpuUsec": 85515237,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "hono",
+      "published": 1000,
+      "loaded": 500,
+      "stopped": null,
+      "firstMs": {
+        "count": 250,
+        "p50": 3.953122999984771,
+        "p95": 4.844541999977082,
+        "p99": 7.730939999921247
+      },
+      "roundRobinMs": {
+        "count": 500,
+        "p50": 0.5166000000899658,
+        "p95": 0.7778549999929965,
+        "p99": 1.0245400000130758
+      },
+      "hotMs": {
+        "count": 200,
+        "p50": 0.05189300002530217,
+        "p95": 0.15565800003241748,
+        "p99": 0.5442340000299737
+      },
+      "memory": {
+        "current": 9697886208,
+        "anon": 9154723840,
+        "file": 27447296,
+        "kernel": 513310720,
+        "pss": 9244311552,
+        "processes": 501,
+        "cpuUsec": 101722602,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "hono",
+      "published": 1000,
+      "loaded": 740,
+      "stopped": "host-memory",
+      "firstMs": {
+        "count": 240,
+        "p50": 3.981849000090733,
+        "p95": 7.573854999965988,
+        "p99": 8.090487000066787
+      },
+      "roundRobinMs": {
+        "count": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null
+      },
+      "hotMs": {
+        "count": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null
+      },
+      "memory": {
+        "current": 13938704384,
+        "anon": 13154521088,
+        "file": 38260736,
+        "kernel": 743661568,
+        "pss": 13262703616,
+        "processes": 741,
+        "cpuUsec": 118944474,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "large",
+      "published": 1000,
+      "loaded": 0,
+      "memory": {
+        "current": 3313664,
+        "anon": 98304,
+        "file": 65536,
+        "kernel": 3149824,
+        "pss": 160768,
+        "processes": 1,
+        "cpuUsec": 120239427,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "large",
+      "published": 1000,
+      "loaded": 1,
+      "stopped": null,
+      "firstMs": {
+        "count": 1,
+        "p50": 6.491535000037402,
+        "p95": 6.491535000037402,
+        "p99": 6.491535000037402
+      },
+      "roundRobinMs": {
+        "count": 1,
+        "p50": 0.5778040000004694,
+        "p95": 0.5778040000004694,
+        "p99": 0.5778040000004694
+      },
+      "hotMs": {
+        "count": 200,
+        "p50": 0.07811100000981241,
+        "p95": 0.20741499995347112,
+        "p99": 0.9384129999671131
+      },
+      "memory": {
+        "current": 47038464,
+        "anon": 36188160,
+        "file": 5787648,
+        "kernel": 4575232,
+        "pss": 59937792,
+        "processes": 2,
+        "cpuUsec": 120327771,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "large",
+      "published": 1000,
+      "loaded": 10,
+      "stopped": null,
+      "firstMs": {
+        "count": 9,
+        "p50": 4.7875390000408515,
+        "p95": 4.911515000043437,
+        "p99": 4.911515000043437
+      },
+      "roundRobinMs": {
+        "count": 10,
+        "p50": 0.5679130000062287,
+        "p95": 0.618616999941878,
+        "p99": 0.618616999941878
+      },
+      "hotMs": {
+        "count": 200,
+        "p50": 0.07637499994598329,
+        "p95": 0.20272699999623,
+        "p99": 0.8275560000911355
+      },
+      "memory": {
+        "current": 342474752,
+        "anon": 312406016,
+        "file": 14782464,
+        "kernel": 15060992,
+        "pss": 356630528,
+        "processes": 11,
+        "cpuUsec": 120950696,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "large",
+      "published": 1000,
+      "loaded": 50,
+      "stopped": null,
+      "firstMs": {
+        "count": 40,
+        "p50": 4.737717000069097,
+        "p95": 5.218470999971032,
+        "p99": 5.428926000022329
+      },
+      "roundRobinMs": {
+        "count": 50,
+        "p50": 0.5582719999365509,
+        "p95": 0.6622429999988526,
+        "p99": 0.6804570000385866
+      },
+      "hotMs": {
+        "count": 200,
+        "p50": 0.0761790000833571,
+        "p95": 0.2011400000192225,
+        "p99": 0.6491149999201298
+      },
+      "memory": {
+        "current": 1620619264,
+        "anon": 1502142464,
+        "file": 54759424,
+        "kernel": 61571072,
+        "pss": 1554016256,
+        "processes": 51,
+        "cpuUsec": 123604396,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "large",
+      "published": 1000,
+      "loaded": 100,
+      "stopped": null,
+      "firstMs": {
+        "count": 50,
+        "p50": 4.783074000035413,
+        "p95": 5.428825000068173,
+        "p99": 7.607052000006661
+      },
+      "roundRobinMs": {
+        "count": 100,
+        "p50": 0.5742320000426844,
+        "p95": 0.683945000055246,
+        "p99": 0.8552819999167696
+      },
+      "hotMs": {
+        "count": 200,
+        "p50": 0.07361900003161281,
+        "p95": 0.1805760000133887,
+        "p99": 0.8400550000369549
+      },
+      "memory": {
+        "current": 3215216640,
+        "anon": 2988933120,
+        "file": 104730624,
+        "kernel": 120029184,
+        "pss": 3045838848,
+        "processes": 101,
+        "cpuUsec": 127027733,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "large",
+      "published": 1000,
+      "loaded": 250,
+      "stopped": null,
+      "firstMs": {
+        "count": 150,
+        "p50": 4.806004000012763,
+        "p95": 4.9598799999803305,
+        "p99": 6.644115999923088
+      },
+      "roundRobinMs": {
+        "count": 250,
+        "p50": 0.6170810000039637,
+        "p95": 0.8238159999018535,
+        "p99": 0.9437759999418631
+      },
+      "hotMs": {
+        "count": 200,
+        "p50": 0.07303099997807294,
+        "p95": 0.24720400001388043,
+        "p99": 0.9281889999983832
+      },
+      "memory": {
+        "current": 7788457984,
+        "anon": 7244181504,
+        "file": 254644224,
+        "kernel": 287535104,
+        "pss": 7314442240,
+        "processes": 251,
+        "cpuUsec": 138701081,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "profile": "large",
+      "published": 1000,
+      "loaded": 478,
+      "stopped": "host-memory",
+      "firstMs": {
+        "count": 228,
+        "p50": 4.809644000022672,
+        "p95": 5.71125499997288,
+        "p99": 9.029044999973848
+      },
+      "roundRobinMs": {
+        "count": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null
+      },
+      "hotMs": {
+        "count": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null
+      },
+      "memory": {
+        "current": 14449909760,
+        "anon": 13432066048,
+        "file": 482512896,
+        "kernel": 533041152,
+        "pss": 13519977472,
+        "processes": 479,
+        "cpuUsec": 158957629,
+        "oom": 6,
+        "oomKill": 4
+      }
+    }
+  ],
+  "idle": [
+    {
+      "loaded": 737,
+      "minute": 1,
+      "memory": {
+        "current": 12961013760,
+        "anon": 12237656064,
+        "file": 7806976,
+        "kernel": 713744384,
+        "pss": 12349748224,
+        "processes": 738,
+        "cpuUsec": 71038439,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "loaded": 737,
+      "minute": 2,
+      "memory": {
+        "current": 12965064704,
+        "anon": 12241960960,
+        "file": 7806976,
+        "kernel": 713744384,
+        "pss": 12354061312,
+        "processes": 738,
+        "cpuUsec": 71208887,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "loaded": 737,
+      "minute": 3,
+      "memory": {
+        "current": 12967387136,
+        "anon": 12242698240,
+        "file": 7806976,
+        "kernel": 713744384,
+        "pss": 12354835456,
+        "processes": 738,
+        "cpuUsec": 71335464,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "loaded": 737,
+      "minute": 4,
+      "memory": {
+        "current": 12971175936,
+        "anon": 12246364160,
+        "file": 7806976,
+        "kernel": 713744384,
+        "pss": 12358640640,
+        "processes": 738,
+        "cpuUsec": 71508637,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "loaded": 737,
+      "minute": 5,
+      "memory": {
+        "current": 12972675072,
+        "anon": 12249313280,
+        "file": 7806976,
+        "kernel": 713744384,
+        "pss": 12361409536,
+        "processes": 738,
+        "cpuUsec": 71668324,
+        "oom": 6,
+        "oomKill": 4
+      }
+    }
+  ],
+  "capacity": [
+    {
+      "profile": "minimal",
+      "memoryLimit": 1073741824,
+      "loaded": 54,
+      "stopped": "oom-kill",
+      "lastSample": {
+        "current": 992878592,
+        "anon": 934649856,
+        "file": 3579904,
+        "kernel": 51953664,
+        "pss": 986300416,
+        "processes": 51,
+        "cpuUsec": 2271240,
+        "oom": 0,
+        "oomKill": 0
+      },
+      "oomKills": 1
+    },
+    {
+      "profile": "hono",
+      "memoryLimit": 1073741824,
+      "loaded": 53,
+      "stopped": "oom-kill",
+      "lastSample": {
+        "current": 1009541120,
+        "anon": 948719616,
+        "file": 4771840,
+        "kernel": 53071872,
+        "pss": 1000363008,
+        "processes": 51,
+        "cpuUsec": 4982291,
+        "oom": 1,
+        "oomKill": 1
+      },
+      "oomKills": 1
+    },
+    {
+      "profile": "large",
+      "memoryLimit": 1073741824,
+      "loaded": 34,
+      "stopped": "oom-kill",
+      "lastSample": {
+        "current": 927834112,
+        "anon": 886394880,
+        "file": 4919296,
+        "kernel": 35061760,
+        "pss": 935469056,
+        "processes": 31,
+        "cpuUsec": 7292426,
+        "oom": 4,
+        "oomKill": 2
+      },
+      "oomKills": 1
+    }
+  ],
+  "traffic": {
+    "skipped": "apps-do-not-fit",
+    "apps": 1000,
+    "started": 55
+  },
+  "redeploy": [
+    {
+      "releases": 1,
+      "memory": {
+        "current": 25436160,
+        "anon": 18731008,
+        "file": 4923392,
+        "kernel": 1523712,
+        "pss": 42284032,
+        "processes": 2,
+        "cpuUsec": 10429632,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "releases": 21,
+      "memory": {
+        "current": 25600000,
+        "anon": 18636800,
+        "file": 4923392,
+        "kernel": 1548288,
+        "pss": 42189824,
+        "processes": 2,
+        "cpuUsec": 11400371,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "releases": 41,
+      "memory": {
+        "current": 25636864,
+        "anon": 18862080,
+        "file": 4923392,
+        "kernel": 1540096,
+        "pss": 42414080,
+        "processes": 2,
+        "cpuUsec": 12352837,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "releases": 61,
+      "memory": {
+        "current": 25554944,
+        "anon": 18907136,
+        "file": 4923392,
+        "kernel": 1576960,
+        "pss": 42460160,
+        "processes": 2,
+        "cpuUsec": 13320449,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "releases": 81,
+      "memory": {
+        "current": 25653248,
+        "anon": 18862080,
+        "file": 4923392,
+        "kernel": 1597440,
+        "pss": 42415104,
+        "processes": 2,
+        "cpuUsec": 14283389,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "releases": 101,
+      "memory": {
+        "current": 25653248,
+        "anon": 18784256,
+        "file": 4923392,
+        "kernel": 1527808,
+        "pss": 42336256,
+        "processes": 2,
+        "cpuUsec": 15244427,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "releases": 121,
+      "memory": {
+        "current": 25309184,
+        "anon": 18616320,
+        "file": 4923392,
+        "kernel": 1523712,
+        "pss": 42202112,
+        "processes": 2,
+        "cpuUsec": 16220843,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "releases": 141,
+      "memory": {
+        "current": 25583616,
+        "anon": 18874368,
+        "file": 4923392,
+        "kernel": 1511424,
+        "pss": 42460160,
+        "processes": 2,
+        "cpuUsec": 17186918,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "releases": 161,
+      "memory": {
+        "current": 25427968,
+        "anon": 18862080,
+        "file": 4923392,
+        "kernel": 1544192,
+        "pss": 42447872,
+        "processes": 2,
+        "cpuUsec": 18154548,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "releases": 181,
+      "memory": {
+        "current": 25464832,
+        "anon": 18702336,
+        "file": 4923392,
+        "kernel": 1388544,
+        "pss": 42255360,
+        "processes": 2,
+        "cpuUsec": 19126895,
+        "oom": 6,
+        "oomKill": 4
+      }
+    },
+    {
+      "releases": 201,
+      "memory": {
+        "current": 25452544,
+        "anon": 18821120,
+        "file": 4923392,
+        "kernel": 1314816,
+        "pss": 42374144,
+        "processes": 2,
+        "cpuUsec": 20104709,
+        "oom": 6,
+        "oomKill": 4
+      }
+    }
+  ],
+  "bundleBytes": {
+    "minimal": 60,
+    "hono": 44290,
+    "large": 998037
+  },
+  "failures": []
+}

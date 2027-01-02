@@ -36,7 +36,9 @@
       "**/*.jsonc"
     ],
     "exclude": [
-      "packages/api/generated/"
+      "packages/api/generated/",
+      "benchmarks/results/",
+      "benchmarks/chart-data.json"
     ]
   },
   "compilerOptions": {

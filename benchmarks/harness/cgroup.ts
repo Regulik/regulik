@@ -37,7 +37,7 @@ export function startUnit(
     "--property=Restart=" + restart,
     "--property=RestartSec=3",
     "--property=StandardOutput=null",
-    "--property=StandardError=null",
+    "--property=StandardError=journal",
     ...command,
   ]);
 }
@@ -64,6 +64,21 @@ export function stopUnits(): void {
 
 export function restarts(unit: string): number {
   return Number(systemctl("show", "-p", "NRestarts", "--value", unit));
+}
+
+// The lines of a unit's log that say why it died.
+export function fatalLog(unit: string, since: Date): string[] {
+  const log = execFileSync("journalctl", [
+    "--unit=" + unit,
+    "--since=@" + Math.floor(since.getTime() / 1000),
+    "--output=cat",
+    "--no-pager",
+  ], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+
+  return log.split("\n")
+    .filter((line) => /fatal|out of memory|oom|Aborted|signal #/i.test(line))
+    .slice(0, 10)
+    .map((line) => line.slice(0, 300));
 }
 
 export function dropCaches(): void {

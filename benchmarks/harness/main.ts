@@ -18,6 +18,7 @@ import {
   anchor,
   availableMemory,
   dropCaches,
+  fatalLog,
   limit,
   restarts,
   sample,
@@ -87,6 +88,9 @@ const result: Record<string, unknown> = {
     cpu: cpus()[0]?.model || command("lscpu", []),
     cpuTopology: command("lscpu", ["-e=CPU,CORE,SOCKET"]),
     cpuCount: cpus().length,
+    maxMapCount: Number(
+      command("cat", ["/proc/sys/vm/max_map_count"]),
+    ),
     memoryBytes: totalmem(),
     node: process.versions.node,
     workerd: command("node_modules/.bin/workerd", ["--version"]),
@@ -106,13 +110,17 @@ const result: Record<string, unknown> = {
     lruCapacity: name === "regulik-lru-prototype" ? lruCapacity : null,
   },
   scale: [],
+  published: [],
   idle: [],
   capacity: [],
   traffic: null,
   redeploy: [],
 };
 
-function record(key: "scale" | "idle" | "capacity" | "redeploy", row: object) {
+function record(
+  key: "scale" | "published" | "idle" | "capacity" | "redeploy",
+  row: object,
+) {
   (result[key] as object[]).push(row);
   console.log(key, JSON.stringify(row));
 
@@ -182,6 +190,8 @@ async function scale(profile: Profile, template: string): Promise<void> {
     memory: sample(),
   });
 
+  const startedAt = new Date();
+  const killedBefore = sample().oomKill;
   let loaded = 0;
 
   for (const stage of stages.filter((n) => n > 0)) {
@@ -195,7 +205,7 @@ async function scale(profile: Profile, template: string): Promise<void> {
         marker(loaded),
       );
 
-      if (!reply.ok) stopped = "request-failed";
+      if (!reply.ok) stopped = "request-failed:" + reply.failure;
       else if (availableMemory() < hostReserve) stopped = "host-memory";
 
       if (reply.ok) {
@@ -228,6 +238,10 @@ async function scale(profile: Profile, template: string): Promise<void> {
       published: largest,
       loaded,
       stopped,
+      oomKills: sample().oomKill - killedBefore,
+      log: stopped && fixture.target.shared
+        ? fatalLog(sharedUnit, startedAt)
+        : [],
       // For node-per-app the first request includes the process start.
       firstMs: percentiles(first),
       // One pass over every loaded app in order: the worst case for an LRU.
@@ -248,41 +262,65 @@ async function scale(profile: Profile, template: string): Promise<void> {
 
 // How many applications load under the limit before something fails.
 async function capacity(profile: Profile, template: string): Promise<void> {
+  const startedAt = new Date();
   const fixture = await fresh(template, 0, memoryLimit, "no");
   const before = sample().oomKill;
   let loaded = 0;
-  let stopped = "cap";
+  let failure: string | null = null;
   let last = sample();
 
-  while (loaded < capacityCap) {
+  while (loaded < capacityCap && !failure) {
     const reply = await fixture.target.load(
       loaded,
       await artifact(fixture, loaded),
       marker(loaded),
     );
 
-    if (sample().oomKill > before) {
-      stopped = "oom-kill";
-      break;
-    }
-    if (!reply.ok) {
-      stopped = "request-failed";
-      break;
-    }
-
-    loaded++;
+    if (!reply.ok) failure = reply.failure ?? "unknown";
+    else if (sample().oomKill > before) failure = "another process killed";
+    else loaded++;
 
     if (loaded % 10 === 0) last = sample();
   }
+
+  // The kernel can take a while to finish a kill after a request has failed.
+  if (failure) await sleep(settleMs);
+  const oomKills = sample().oomKill - before;
 
   await record("capacity", {
     profile,
     memoryLimit,
     loaded,
-    stopped,
+    stopped: oomKills > 0 ? "oom-kill" : failure ? "request-failed" : "cap",
+    failure,
     lastSample: last,
-    oomKills: sample().oomKill - before,
+    oomKills,
+    log: failure && fixture.target.shared
+      ? fatalLog(sharedUnit, startedAt)
+      : [],
   });
+}
+
+// Memory of a started server before and after publishing, with no requests.
+async function published(template: string): Promise<void> {
+  for (const count of [0, trafficApps]) {
+    const fixture = await fresh(template, count, null, "no");
+    await sleep(settleMs);
+
+    if (!fixture.target.shared) return;
+
+    await record("published", { published: count, memory: sample() });
+  }
+}
+
+function outcome(
+  reply: Reply,
+): "ok" | "refused" | "reset" | "timeout" | "other" {
+  if (reply.ok) return "ok";
+  if (reply.failure === "ECONNREFUSED") return "refused";
+  if (reply.failure === "ECONNRESET") return "reset";
+
+  return reply.failure === "timeout" ? "timeout" : "other";
 }
 
 // Uniform traffic over many apps under the limit, restarting like production.
@@ -314,6 +352,11 @@ async function traffic(template: string): Promise<void> {
   const latencies: number[] = [];
   const pending: Promise<void>[] = [];
   const failed: Record<string, number> = {};
+  // Outcomes by the second in which a request was sent.
+  const timeline = Array.from(
+    { length: trafficSeconds },
+    () => ({ ok: 0, refused: 0, reset: 0, timeout: 0, other: 0 }),
+  );
   let errors = 0;
   const total = trafficSeconds * trafficRate;
   const startedAt = performance.now();
@@ -324,8 +367,10 @@ async function traffic(template: string): Promise<void> {
     if (wait > 0) await sleep(wait);
 
     const app = Math.floor(random() * trafficApps);
+    const bucket = timeline[Math.floor(i / trafficRate)];
     pending.push(
       fixture.target.request(app, marker(app)).then((reply: Reply) => {
+        if (bucket) bucket[outcome(reply)]++;
         if (reply.ok) {
           latencies.push(reply.ms);
           return;
@@ -348,6 +393,7 @@ async function traffic(template: string): Promise<void> {
     requests: total,
     errors,
     errorKinds: failed,
+    timeline,
     restarts: restarts(sharedUnit),
     oomKills: after.oomKill - before.oomKill,
     cpuUsec: after.cpuUsec - before.cpuUsec,
@@ -386,6 +432,7 @@ result.bundleBytes = Object.fromEntries(
 const failures: string[] = [];
 
 const experiments: [string, () => Promise<void>][] = [
+  ["published", () => published(source.minimal)],
   ...profiles.map((p): [string, () => Promise<void>] => [
     "capacity-" + p,
     () => capacity(p, source[p]),

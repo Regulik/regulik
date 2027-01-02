@@ -30,17 +30,24 @@ const result = v.object({
     profile: v.string(),
     loaded: v.number(),
     stopped: v.optional(v.nullable(v.string())),
+    oomKills: v.optional(v.number()),
+    log: v.optional(v.array(v.string())),
     firstMs: v.optional(latency),
     roundRobinMs: v.optional(latency),
     hotMs: v.optional(latency),
     memory,
   })),
+  published: v.array(v.object({ published: v.number(), memory })),
   idle: v.array(
     v.object({ loaded: v.number(), minute: v.number(), memory }),
   ),
-  capacity: v.array(
-    v.object({ profile: v.string(), loaded: v.number(), stopped: v.string() }),
-  ),
+  capacity: v.array(v.object({
+    profile: v.string(),
+    loaded: v.number(),
+    stopped: v.string(),
+    failure: v.nullable(v.string()),
+    log: v.array(v.string()),
+  })),
   traffic: v.nullable(v.union([
     v.object({ skipped: v.string(), started: v.number() }),
     v.object({
@@ -49,6 +56,8 @@ const result = v.object({
       restarts: v.number(),
       oomKills: v.number(),
       latencyMs: latency,
+      errorKinds: v.record(v.string(), v.number()),
+      timeline: v.array(v.object({ ok: v.number() })),
     }),
   ])),
   redeploy: v.array(v.object({ releases: v.number(), memory })),
@@ -99,7 +108,18 @@ interface Point {
   readonly value: number;
 }
 
+interface Stop {
+  readonly experiment: string;
+  readonly profile: string;
+  readonly arch: string;
+  readonly target: string;
+  readonly loaded: number;
+  readonly reason: string;
+  readonly log: string;
+}
+
 const points: Point[] = [];
+const stops: Stop[] = [];
 const MiB = 1024 ** 2;
 
 for (const run of runs) {
@@ -113,7 +133,10 @@ for (const run of runs) {
       value,
     });
 
-  for (const row of run.scale) {
+  // A stage that stopped early is reported below, not mixed into the tables.
+  const complete = run.scale.filter((row) => !row.stopped);
+
+  for (const row of complete) {
     // The first row of a profile is "published, nothing loaded".
     add("anon MiB", row.profile, row.loaded, row.memory.anon / MiB);
     add(
@@ -133,8 +156,8 @@ for (const run of runs) {
     }
   }
 
-  for (const profile of new Set(run.scale.map((row) => row.profile))) {
-    const rows = run.scale.filter((row) => row.profile === profile);
+  for (const profile of new Set(complete.map((row) => row.profile))) {
+    const rows = complete.filter((row) => row.profile === profile);
     const start = rows[0];
     const end = rows.at(-1);
 
@@ -144,12 +167,47 @@ for (const run of runs) {
     }
   }
 
+  for (const row of run.scale.filter((row) => row.stopped)) {
+    stops.push({
+      experiment: "scale, no limit",
+      profile: row.profile,
+      arch: run.meta.arch,
+      target: run.target,
+      loaded: row.loaded,
+      reason: row.stopped ?? "",
+      log: row.log?.find((line) => /fatal/i.test(line)) ?? "",
+    });
+  }
+
+  for (const row of run.published) {
+    add(
+      "published, not requested: anon MiB",
+      "minimal",
+      row.published,
+      row.memory.anon / MiB,
+    );
+  }
+
   for (const row of run.idle) {
     add("idle anon MiB", "minimal", row.minute, row.memory.anon / MiB);
   }
 
   for (const row of run.capacity) {
-    add("apps loaded under 1 GiB", row.profile, 0, row.loaded);
+    add(
+      "apps loaded under 1 GiB (5000 is the cap)",
+      row.profile,
+      0,
+      row.loaded,
+    );
+    stops.push({
+      experiment: "1 GiB",
+      profile: row.profile,
+      arch: run.meta.arch,
+      target: run.target,
+      loaded: row.loaded,
+      reason: row.stopped + (row.failure ? " (" + row.failure + ")" : ""),
+      log: row.log.find((line) => /fatal/i.test(line)) ?? "",
+    });
   }
 
   for (const row of run.redeploy) {
@@ -160,6 +218,12 @@ for (const run of runs) {
     const { errors, requests, restarts, oomKills, latencyMs } = run.traffic;
     add("traffic error %", "minimal", 0, 100 * errors / requests);
     add("traffic restarts", "minimal", 0, restarts);
+    add(
+      "traffic seconds with no successful request",
+      "minimal",
+      0,
+      run.traffic.timeline.filter((second) => second.ok === 0).length,
+    );
     add("traffic OOM kills", "minimal", 0, oomKills);
     if (latencyMs.p50 !== null) {
       add("traffic p50 ms", "minimal", 0, latencyMs.p50);
@@ -220,6 +284,27 @@ const sections = [...Map.groupBy(series, (row) => row.metric)].map(
     return `## ${metric}\n\n| profile | arch | x | ${targets.join(" | ")} |\n` +
       `|---|---|---|${targets.map(() => "---|").join("")}\n${lines.join("\n")}`;
   },
+);
+
+const stopped = [
+  ...Map.groupBy(
+    stops,
+    (s) => JSON.stringify([s.experiment, s.profile, s.arch, s.target]),
+  ).values(),
+].map((group) => {
+  const count = spread(group.map((s) => s.loaded));
+  const reasons = [...new Set(group.map((s) => s.reason))].join(", ");
+  const log = group.find((s) => s.log)?.log.replaceAll("|", "/") ?? "";
+
+  return `| ${group[0]?.experiment} | ${group[0]?.profile} | ${
+    group[0]?.arch
+  } | ` +
+    `${group[0]?.target} | ${cell(count)} | ${reasons} | ${log} |`;
+}).toSorted();
+sections.push(
+  "## Where loading stopped\n\n" +
+    "| experiment | profile | arch | target | apps | reasons | first fatal log line |\n" +
+    "|---|---|---|---|---|---|---|\n" + stopped.join("\n"),
 );
 
 const incomplete = runs.filter((run) => run.status !== "completed").length;
